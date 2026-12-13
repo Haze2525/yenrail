@@ -32,7 +32,7 @@
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
-const { createCheckout } = require("./checkout.cjs");
+const { createCheckout, projectChain } = require("./checkout.cjs");
 const { chainFromEnv, loadEnvFile, ChainConfigError } = require("./chain.cjs");
 const { fileKv, memoryKv, scoped } = require("./kv.cjs");
 
@@ -149,7 +149,8 @@ async function createStandalone(env = process.env, opts = {}) {
       provider: chain.provider, gasWallet: chain.gasWallet, chainId: chain.chainId,
       token: chain.token, tokenName: chain.tokenName, tokenVersion: chain.tokenVersion, decimals: chain.decimals, symbol: env.SYMBOL || "JPYC",
       payeeKey: chain.payeeKey, payee: chain.payee,
-      splitter: chain.splitter, fee: chain.splitter ? fee || "0" : undefined, feeRecipient: chain.feeRecipient,
+      // no FEE: the project's 1 JPYC on Polygon (its PaySplitter unless SPLITTER names another), nothing elsewhere
+      splitter: chain.splitter, fee: fee || (chain.splitter && !projectChain(chain.chainId, chain.token) ? "0" : undefined), feeRecipient: chain.feeRecipient,
       apiKey, readKey, registerKey, relays: list(env.RELAYS).length ? list(env.RELAYS) : undefined, apiOrigins: list(env.API_ORIGINS), payOrigins: String(env.PAY_ORIGINS || "").trim() === "*" ? "*" : list(env.PAY_ORIGINS),
       webhooks: hookUrl ? [{ url: hookUrl, secret: secret(env, "WEBHOOK_SECRET") }] : undefined,
       store: scoped(store.kv, "shop:"),

@@ -27,6 +27,7 @@
 "use strict";
 const crypto = require("node:crypto");
 const { ethers } = require("ethers");
+const { PROJECT_FEE } = require("./checkout.cjs");
 const { createReceiving } = require("./receiving.cjs");
 const { createLimiter } = require("./limit.cjs");
 const { createEventLog } = require("./events.cjs");
@@ -94,6 +95,12 @@ function createCoinCheckout(o) {
   const bad = (m) => new CoinCheckoutError("bad_config", m);
   if (o.payee != null ? !ethers.isAddress(o.payee) : !o.payeeKey) throw bad("payee must be an address (or give payeeKey)");
   if (o.chainId == null) throw bad("chainId is required");
+  // On Polygon: the project's 1 yen per payment unless the shop sets a fee of its own, and the PaySplitter deployed for
+  // everyone for the coins that carry signed transfers (JPYC, USDC), as in the checkout
+  if (PROJECT_FEE.chains.includes(Number(o.chainId))) {
+    if (o.feeYen === undefined) o = Object.assign({}, o, { feeYen: PROJECT_FEE.amount, feeRecipient: PROJECT_FEE.recipient });
+    if (o.splitter === undefined) o = Object.assign({}, o, { splitter: PROJECT_FEE.splitter });
+  }
   if (!Array.isArray(o.assets) || !o.assets.length) throw bad("assets must list at least one coin");
   for (const k of ["coinPay", "splitter", "feeRecipient"]) if (o[k] != null && !ethers.isAddress(o[k])) throw bad(`${k} must be an address`);
   const provider = o.provider || (o.gasWallet && o.gasWallet.provider) || new ethers.JsonRpcProvider(o.rpcUrl, Number(o.chainId), { staticNetwork: true, cacheTimeout: -1 });

@@ -43,7 +43,13 @@ const SPLITTER_ABI = [
 // It is what keeps this project maintained. It applies only when a PaySplitter is configured (`splitter`), the token
 // is JPYC, and the chain is one listed here (Polygon). Test chains take none.
 // A shop may pass its own `fee` and `feeRecipient` (for example a marketplace's commission), or `fee: "0"`.
-const PROJECT_FEE = { symbol: "JPYC", amount: "1", recipient: "0xA20Ec6b08405c94c2Cd4A7846094d6e589971F8f", chains: [137] };
+// The project's 1 JPYC per payment on Polygon, and the PaySplitter that carries it. Both contracts below sit at the
+// same address on every chain they are deployed to (scripts/deploy-mainnet.cjs). A shop that names no splitter on
+// Polygon gets this one; `splitter: null` turns it off, and a fee of the shop's own replaces the project's.
+const JPYC_POLYGON = "0xE7C3D8C9a439feDe00D2600032D5dB0Be71C3c29";
+const PROJECT_FEE = { symbol: "JPYC", amount: "1", recipient: "0xA20Ec6b08405c94c2Cd4A7846094d6e589971F8f", chains: [137], splitter: "0xe49916034ffe87Ad2F38CC651538297A2b91ED78", subscriptions: "0xE7202B97A214D82E5579272956fB80966B8E9CEc" };
+/** True for JPYC on a chain where the project takes its fee. */
+const projectChain = (chainId, token) => PROJECT_FEE.chains.includes(Number(chainId)) && String(token || "").toLowerCase() === JPYC_POLYGON.toLowerCase();
 const VERSION = require("../package.json").version;
 
 class CheckoutError extends Error {
@@ -131,6 +137,7 @@ function createCheckout(input) {
   }
   if (!ethers.isAddress(o.token)) throw new CheckoutError("bad_config", "token must be an address");
   if (o.payee != null ? !ethers.isAddress(o.payee) : !o.payeeKey) throw new CheckoutError("bad_config", "payee must be an address (or give payeeKey)");
+  if (o.splitter === undefined && projectChain(o.chainId, o.token)) o = Object.assign({}, o, { splitter: PROJECT_FEE.splitter });
   const formerPayees = (o.formerPayees || []).filter((a) => !same(a, o.payee));
   for (const a of formerPayees) if (!ethers.isAddress(a)) throw new CheckoutError("bad_config", "formerPayees must be addresses");
   if (!o.tokenName || !o.tokenVersion || o.decimals == null || o.chainId == null) throw new CheckoutError("bad_config", "tokenName, tokenVersion, decimals and chainId are required (Yenrail.token(chainId, symbol) gives them)");
@@ -1645,4 +1652,4 @@ ${script}
   return { idle, ownsAddress, createInvoice, cancelInvoice, submit, confirm, reserve, settle, settlePending, watch, tick, status, checkTx, handler, publicView, get: load, createLink, createRefund, submitRefund, confirmRefund, cancelRefund, createRedemption, submitRedemption, confirmRedemption, cancelRedemption, redeemable, receipt, api, events: hooks };
 }
 
-module.exports = { createCheckout, invoiceNonce, splitNonce, PROJECT_FEE, CheckoutError, verifyWebhook: S.verifyWebhook };
+module.exports = { createCheckout, invoiceNonce, splitNonce, PROJECT_FEE, projectChain, CheckoutError, verifyWebhook: S.verifyWebhook };

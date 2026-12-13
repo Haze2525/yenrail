@@ -18,6 +18,7 @@ const Yenrail = require("../sdk/yenrail.js");
 const S = require("./shop-api.cjs");
 const { createEventLog } = require("./events.cjs");
 const { createReceiving, RANGES } = require("./receiving.cjs");
+const { PROJECT_FEE, projectChain } = require("./checkout.cjs");
 
 const PLAN_TUPLE = "(address token,address payer,address payee,uint256 amount,address feeRecipient,uint256 fee,uint64 start,uint32 interval,uint32 grace,uint32 periods,bytes32 ref,address canceller)";
 const ABI = [
@@ -94,11 +95,14 @@ function createSubscriptions(input) {
     const chainId = o.chainId ?? 137;
     o = Object.assign({ symbol: "JPYC" }, Yenrail.token(chainId, "JPYC"), o, { chainId });
   }
+  if (o.contract === undefined && projectChain(o.chainId, o.token)) o = Object.assign({}, o, { contract: PROJECT_FEE.subscriptions }); // the one deployed for everyone
   if (!ethers.isAddress(o.contract)) throw new SubscriptionError("bad_config", "contract must be the Subscriptions address");
   if (!ethers.isAddress(o.token)) throw new SubscriptionError("bad_config", "token must be an address");
   if (o.payee != null ? !ethers.isAddress(o.payee) : !o.payeeKey) throw new SubscriptionError("bad_config", "payee must be an address (or give payeeKey)");
   if (!o.gasWallet) throw new SubscriptionError("bad_config", "gasWallet is needed: it sends the mandate and collects each period");
   if (!o.tokenName || !o.tokenVersion || o.decimals == null || o.chainId == null) throw new SubscriptionError("bad_config", "tokenName, tokenVersion, decimals and chainId are required");
+  // JPYC on Polygon: the project's 1 JPYC per period unless the shop sets a fee of its own (fee: "0" for none), as in the checkout
+  if (o.fee === undefined && projectChain(o.chainId, o.token)) o = Object.assign({}, o, { fee: PROJECT_FEE.amount, feeRecipient: PROJECT_FEE.recipient });
   const feeRaw = ethers.parseUnits(String(o.fee || "0"), o.decimals);
   if (feeRaw > 0n && !ethers.isAddress(o.feeRecipient)) throw new SubscriptionError("bad_config", "a fee needs a feeRecipient address");
   const provider = o.provider || o.gasWallet.provider || new ethers.JsonRpcProvider(o.rpcUrl, Number(o.chainId), { staticNetwork: true, cacheTimeout: -1 }); // no result cache: the gas wallet's count is read fresh

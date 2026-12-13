@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- PaySplitter and Subscriptions are on Polygon mainnet at the same addresses as on Amoy (`0xe49916034ffe87Ad2F38CC651538297A2b91ED78`, `0xE7202B97A214D82E5579272956fB80966B8E9CEc`); the README lists them. The deployed code was checked against this repository.
+
+- **1 JPYC per payment by default on Polygon, everywhere.** A shop that names no splitter gets the PaySplitter deployed for everyone (`PROJECT_FEE.splitter`); subscriptions default to the Subscriptions contract deployed for everyone and 1 JPYC per period; a shop's own relay (payment links, the register) sends its fee to the project; the any-coin checkout takes 1 yen per payment. `splitter: null` or a fee of the shop's own turns it off. An open relay keeps its own fee. `scripts/deploy-mainnet.cjs` puts both contracts on Polygon from a deploy-only wallet.
+
 - `npx yenrail check`: point it at a running checkout server on a testnet and it makes one real payment, then reports each step: health, an idempotent invoice, one signature paying it, the balances on chain (the buyer pays no gas), the receipt, the webhook deliveries, the books against the chain, and a refund with `--phrase`. `--json` for CI. It refuses any chain but a test network before making anything. Ran on Polygon Amoy with every step passing.
 - The command line ran nothing for `init`, `refund` and `redeem` (they start only as the main module); `bin/yenrail.cjs` now calls their `main`.
 

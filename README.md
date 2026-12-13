@@ -123,6 +123,15 @@ const invoice = await checkout.createInvoice({ amount: '1200', orderId });
 
 Node を使っていないサイトは、`npx yenrail serve` で支払いのサーバーを別に立て、HTTP で請求を作ります。PHP・Python・Ruby・Java・Go・C# の部品と、Rails・Laravel・Django の見本があります。10 分で動かす手順は [docs/QUICKSTART.ja.md](docs/QUICKSTART.ja.md) です。
 
+Polygon の本番には、みんなで使う契約がもう置いてあります。JPYC を使うなら、お店が自分で置く必要はありません（試験網の Amoy も同じアドレスです）。
+
+| 契約 | Polygon のアドレス |
+|---|---|
+| PaySplitter（一回払い・支払いリンク・レジ） | [`0xe49916034ffe87Ad2F38CC651538297A2b91ED78`](https://polygonscan.com/address/0xe49916034ffe87Ad2F38CC651538297A2b91ED78) |
+| Subscriptions（定期払い） | [`0xE7202B97A214D82E5579272956fB80966B8E9CEc`](https://polygonscan.com/address/0xE7202B97A214D82E5579272956fB80966B8E9CEc) |
+
+どちらも持ち主がおらず、置いた後は誰も中身を変えられません。預かり払いの契約は、仲介サイトごとに置きます（`scripts/deploy.cjs`）。
+
 お店の裏側の機能もそろっています。返金、インボイス制度の項目が入った領収書、API と Webhook、管理画面、SQLite と PostgreSQL、2 台での待機と引き継ぎ。受け取りを注文ごとに別のアドレスにすると、買った人が台帳を調べても、ほかの人の購入は見えません（[docs/PRIVACY.md](docs/PRIVACY.md)）。
 
 ![お店の管理画面。残高、売上のグラフ、支払いの件数、顧客の数](docs/img/dashboard.png)
@@ -165,9 +174,8 @@ npx -y -p ethers -p github:Haze2525/yenrail yenrail check \
 
 ## 手数料
 
-- 一回払い・預かり払い: 1 回 1 JPYC（Polygon の本番だけ）。お店や受ける人の受け取りから引かれ、買う人の支払いは増えません
+- 支払い 1 回につき 1 JPYC（Polygon の本番だけ）。一回払い・預かり払い・定期払い（1 回の引き落としごと）・支払いリンクとレジのどれも同じです。お店や受ける人の受け取りから引かれ、買う人の支払いは増えません
 - 手数料は返金されません。返金や取り消しで代金が戻る時も同じです
-- 支払いリンクとレジ: 支払いを届ける中継に入ります。ふつうはお店自身です
 - 月額はありません
 
 ## 試験網での記録

@@ -123,6 +123,15 @@ const invoice = await checkout.createInvoice({ amount: '1200', orderId });
 
 Not on Node? Run `npx yenrail serve` as a payment server of its own and make invoices over HTTP. There are clients in PHP, Python, Ruby, Java, Go and C#, and samples for Rails, Laravel and Django. The full guide is [docs/GUIDE.md](docs/GUIDE.md).
 
+The shared contracts are already on Polygon mainnet. A shop taking JPYC does not deploy anything of its own (Amoy has them at the same addresses).
+
+| Contract | Polygon address |
+|---|---|
+| PaySplitter (one-time payments, payment links, the register) | [`0xe49916034ffe87Ad2F38CC651538297A2b91ED78`](https://polygonscan.com/address/0xe49916034ffe87Ad2F38CC651538297A2b91ED78) |
+| Subscriptions | [`0xE7202B97A214D82E5579272956fB80966B8E9CEc`](https://polygonscan.com/address/0xE7202B97A214D82E5579272956fB80966B8E9CEc) |
+
+Neither has an owner, and nobody can change either after deployment. Each marketplace deploys its own escrow (`scripts/deploy.cjs`).
+
 The back office is there too: refunds, receipts with the fields Japan's invoice system asks for, an API with webhooks, a dashboard, SQLite or PostgreSQL, and a standby server that takes over. Pay each order to an address of its own and a buyer who looks up the ledger sees nobody else's purchase ([docs/PRIVACY.md](docs/PRIVACY.md)).
 
 ![The shop's dashboard: balance, a chart of sales, payments, customers](docs/img/dashboard.png)
@@ -165,9 +174,8 @@ To check on every change, add one step to GitHub Actions. `--json` prints the re
 
 ## Fees
 
-- One-time payments and escrow: 1 JPYC each (Polygon mainnet only), out of what the shop or provider receives. The buyer pays nothing extra
+- 1 JPYC per payment (Polygon mainnet only): one-time payments, escrow, each subscription period, payment links and the register alike. It comes out of what the shop or provider receives; the buyer pays nothing extra
 - Fees are not returned, whether a payment is refunded or a deal is cancelled
-- Payment links and the register: the fee goes to the relay that sends the payment, usually the shop itself
 - No monthly charge
 
 ## Testnet runs

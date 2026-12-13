@@ -9,6 +9,7 @@
 //   app.use('/relay', relay.handler);   // GET /info, POST /pay, POST /cancel  (CORS open: wallets on any site call it)
 "use strict";
 const { ethers } = require("ethers");
+const { PROJECT_FEE, projectChain } = require("./checkout.cjs");
 
 const SPLITTER_ABI = [
   "function pay((address token,address payer,address payee,uint256 amount,bytes32 ref,address feeRecipient,uint256 fee) p,(uint256 validAfter,uint256 validBefore,uint8 v,bytes32 r,bytes32 s) a)",
@@ -70,6 +71,8 @@ const reasonOf = (e) => {
  *        its payment links (pass checkout.ownsAddress), instead of a relay open to transfers between any two people. Where you
  *        run it, an open relay that takes a fee may be a regulated funds-transfer service; a shop sending payments to itself is not (docs/LEGAL.ja.md)
  * @param {(address:string)=>Promise<boolean>} [o.screen] true if this payer or payee must be refused (sanctions lists)
+ * @param {string} [o.feeRecipient] where the fee goes. Default: this relay's own address; for a shop's own relay (payees set)
+ *        sending JPYC on Polygon, the project's address (the project's 1 JPYC per payment, as in the checkout)
  */
 function createPayRelay(o) {
   if (!o || !o.signer || !o.signer.provider) throw new PayRelayError("bad_config", "A signer connected to a provider is required");
@@ -103,6 +106,9 @@ function createPayRelay(o) {
   let queue = Promise.resolve();
 
   const address = async () => me || (me = ethers.getAddress(await o.signer.getAddress()));
+  if (o.feeRecipient != null && !ethers.isAddress(o.feeRecipient)) throw new PayRelayError("bad_config", "feeRecipient must be an address");
+  /** Where this token's fee must go. */
+  const feeTo = async (t) => (o.feeRecipient ? ethers.getAddress(o.feeRecipient) : serves && projectChain(await chain(), t.address) ? PROJECT_FEE.recipient : await address());
   const chain = async () => chainId || (chainId = Number((await provider.getNetwork()).chainId));
   const chainNow = async () => Number((await provider.getBlock("latest")).timestamp);
   function limit(key, max, windowMs) {
@@ -139,9 +145,9 @@ function createPayRelay(o) {
     return {
       chainId: await chain(),
       splitter: splitterAddress,
-      feeRecipient: await address(),
+      feeRecipient: await feeTo([...tokens.values()][0]),
       scope: serves ? "own_shop" : "anyone", // own_shop: only payments to the shop that runs this relay
-      tokens: [...tokens.values()].map((t) => ({ address: t.address, symbol: t.symbol, decimals: t.decimals, minFee: t.minFee })),
+      tokens: await Promise.all([...tokens.values()].map(async (t) => ({ address: t.address, symbol: t.symbol, decimals: t.decimals, minFee: t.minFee, feeRecipient: await feeTo(t) }))),
     };
   }
 
@@ -163,7 +169,8 @@ function createPayRelay(o) {
     if (!/^0x[0-9a-fA-F]{64}$/.test(String(b.ref || ""))) throw new PayRelayError("bad_request", "Malformed ref");
     if (serves && !(await serves(payee))) throw new PayRelayError("payee_not_served", "This relay only sends payments to its own shop", 403);
     if (o.screen && ((await o.screen(payer)) || (await o.screen(payee)))) throw new PayRelayError("refused", "This relay cannot send this payment", 403);
-    if (!same(feeRecipient, await address())) throw new PayRelayError("wrong_fee_recipient", `The fee must go to this relay (${await address()})`);
+    const want = await feeTo(t);
+    if (!same(feeRecipient, want)) throw new PayRelayError("wrong_fee_recipient", `The fee must go to ${want}`);
     if (fee < t.minFeeRaw) throw new PayRelayError("fee_too_low", `The fee must be at least ${t.minFee} ${t.symbol}`.trim());
     if (amount <= fee) throw new PayRelayError("bad_request", "The amount must be more than the fee");
     if (validBefore <= BigInt((await chainNow()) + 15)) throw new PayRelayError("expired", "The signature has run out. Sign again");
