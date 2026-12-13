@@ -33,9 +33,9 @@
     "e2e:any-coin": "node scripts/e2e-any-coin.cjs"
   },
   "devDependencies": {
-    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@nomicfoundation/hardhat-toolbox": "^7.0.0",
     "@openzeppelin/contracts": "^5.1.0",
-    "hardhat": "^2.22.0",
+    "hardhat": "^3.25.0",
     "pg": "^8.23.1"
   },
   "peerDependencies": {
