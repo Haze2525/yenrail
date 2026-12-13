@@ -1,0 +1,148 @@
+{
+  "name": "yenrail",
+  "private": true,
+  "description": "Non-custodial JPYC payments for Japan: 2-line shop checkout (1 JPYC per payment), refunds, a shop API with webhooks and OpenAPI, receipts for the invoice system, a standalone server with SQLite or PostgreSQL, a passkey wallet, subscriptions and escrow. Gasless for buyers.",
+  "keywords": [
+    "escrow",
+    "stablecoin",
+    "usdc",
+    "jpyc",
+    "eip-3009",
+    "eip-712",
+    "non-custodial",
+    "payments",
+    "marketplace"
+  ],
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "test:scenarios": "hardhat run scripts/run-all.cjs",
+    "test:mutation": "node scripts/mutation-test.cjs",
+    "test:polygon": "node -e \"process.env.HARDHAT_CHAIN_ID='137';require('child_process').execSync('npx hardhat test test/project-fee-polygon.cjs',{stdio:'inherit'})\"",
+    "demo:shop": "node scripts/shop-demo.cjs",
+    "demo:public": "node scripts/public-demo.cjs",
+    "e2e:wallet": "node scripts/e2e-wallet.cjs",
+    "e2e:console": "node scripts/e2e-console.cjs",
+    "templates": "node templates/run.cjs",
+    "init": "node scripts/init.cjs",
+    "serve": "node bin/yenrail.cjs serve",
+    "openapi": "node scripts/build-openapi.cjs",
+    "test:pg": "hardhat test test/stores.cjs test/standalone.cjs",
+    "test:shop": "node scripts/testnet-shop.cjs local",
+    "test:types": "bash scripts/check-types.sh",
+    "e2e:any-coin": "node scripts/e2e-any-coin.cjs"
+  },
+  "devDependencies": {
+    "@nomicfoundation/hardhat-toolbox": "^5.0.0",
+    "@openzeppelin/contracts": "^5.1.0",
+    "hardhat": "^2.22.0",
+    "pg": "^8.23.1"
+  },
+  "peerDependencies": {
+    "ethers": "^6.13.0",
+    "pg": "^8.11.0"
+  },
+  "peerDependenciesMeta": {
+    "ethers": {
+      "optional": true
+    },
+    "pg": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "version": "0.1.0",
+  "license": "Apache-2.0",
+  "main": "sdk/yenrail.js",
+  "types": "sdk/yenrail.d.ts",
+  "exports": {
+    ".": {
+      "types": "./sdk/yenrail.d.ts",
+      "default": "./sdk/yenrail.js"
+    },
+    "./relay": "./server/relay.cjs",
+    "./watcher": "./server/watcher.cjs",
+    "./checkout": {
+      "types": "./server/checkout.d.ts",
+      "default": "./server/checkout.cjs"
+    },
+    "./coin-checkout": "./server/coin-checkout.cjs",
+    "./rates": "./server/rates.cjs",
+    "./pay-relay": "./server/pay-relay.cjs",
+    "./hosted": "./server/hosted.cjs",
+    "./kv": {
+      "types": "./server/stores.d.ts",
+      "default": "./server/kv.cjs"
+    },
+    "./kv-sqlite": {
+      "types": "./server/stores.d.ts",
+      "default": "./server/kv-sqlite.cjs"
+    },
+    "./kv-postgres": {
+      "types": "./server/stores.d.ts",
+      "default": "./server/kv-postgres.cjs"
+    },
+    "./subscriptions": "./server/subscriptions.cjs",
+    "./receiving": "./server/receiving.cjs",
+    "./chain": "./server/chain.cjs",
+    "./limit": "./server/limit.cjs",
+    "./events": "./server/events.cjs",
+    "./receipt": "./server/receipt.cjs",
+    "./standalone": {
+      "types": "./server/stores.d.ts",
+      "default": "./server/standalone.cjs"
+    },
+    "./marketplace": {
+      "types": "./server/marketplace.d.ts",
+      "default": "./server/marketplace.cjs"
+    },
+    "./market-standalone": {
+      "types": "./server/market-standalone.d.ts",
+      "default": "./server/market-standalone.cjs"
+    },
+    "./openapi.json": "./docs/openapi.json",
+    "./wallet/*": "./wallet/*",
+    "./contracts/*": "./contracts/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "sdk",
+    "contracts/ServiceEscrow.sol",
+    "contracts/EscrowFactory.sol",
+    "contracts/PaySplitter.sol",
+    "contracts/CoinPay.sol",
+    "contracts/Subscriptions.sol",
+    "server",
+    "wallet",
+    "dashboard",
+    "register",
+    "console",
+    "examples",
+    "templates",
+    "scripts/init.cjs",
+    "scripts/receiving-key.cjs",
+    "scripts/sweep.cjs",
+    "docs",
+    "CHANGELOG.md",
+    "LICENSE",
+    "NOTICE",
+    "README.md",
+    "README.en.md",
+    "SECURITY.md",
+    "bin",
+    "scripts/refund.cjs",
+    "scripts/redeem.cjs",
+    "scripts/build-openapi.cjs",
+    ".env.example",
+    "Dockerfile",
+    "docker-compose.yml"
+  ],
+  "bin": {
+    "yenrail": "bin/yenrail.cjs"
+  },
+  "dependencies": {
+    "qrcode-generator": "^2.0.4"
+  }
+}

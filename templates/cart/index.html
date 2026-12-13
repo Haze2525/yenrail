@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<title>Cart template</title>
+</head>
+<body>
+<header>
+  <p><a href="/">Templates</a></p>
+  <h1>Cart</h1>
+  <p class="muted">Several products and quantities, one signature. The server prices the cart from its own catalogue.</p>
+</header>
+<main>
+  <section><h2>Products</h2><div class="grid" id="items"></div></section>
+  <section><h2>Cart</h2><table id="cart"></table><p class="row"><b id="total"></b> <button id="checkout">Check out</button></p><div id="pay"></div></section>
+  <section class="dev"><h2>Local only</h2><table id="bal"></table><ul class="log" id="log"></ul></section>
+</main>
+<script src="/yenrail.js"></script>
+<script src="/dev.js"></script>
+<script>
+const payWith = () => (window.dev ? { provider: dev.wallet(0) } : { wallet: window.YENRAIL_WALLET_URL }); // local: test account 0; deployed: the passkey wallet (or a wallet app when it is unset)
+const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props || {}); e.append(...kids.filter((k) => k != null)); return e; };
+const post = async (url, data, headers) => {
+  const r = await fetch(url, { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, headers || {}), body: JSON.stringify(data) });
+  const j = await r.json();
+  if (!r.ok) throw new Error((j.error && j.error.message) || 'Failed');
+  return j;
+};
+const yen = (n) => Number(n).toLocaleString() + ' JPYC';
+(async function () {
+  const api = '/cart/api';
+  const items = await (await fetch(api + '/catalogue')).json();
+  const qty = {};
+  const draw = () => {
+    const lines = items.filter((p) => qty[p.id]);
+    document.getElementById('cart').replaceChildren(...lines.map((p) => h('tr', {}, h('td', { textContent: `${p.title} x${qty[p.id]}` }), h('td', { textContent: yen(p.price * qty[p.id]) }))));
+    document.getElementById('total').textContent = lines.length ? 'Total ' + yen(lines.reduce((a, p) => a + p.price * qty[p.id], 0)) : 'Empty';
+  };
+  for (const p of items) document.getElementById('items').append(h('div', { className: 'item' }, h('div', { textContent: p.title }), h('div', { className: 'price', textContent: yen(p.price) }),
+    h('button', { textContent: 'Add', onclick: () => { qty[p.id] = (qty[p.id] || 0) + 1; draw(); } })));
+  draw();
+  document.getElementById('checkout').onclick = async () => {
+    const lines = Object.entries(qty).map(([id, q]) => ({ id, qty: q }));
+    if (!lines.length) return;
+    const { invoice } = await post(api + '/order', { lines });
+    Yenrail.checkoutButton('#pay', { endpoint: api, invoice, ...payWith(), onPaid: () => { for (const k in qty) delete qty[k]; draw(); refresh(); } });
+  };
+  const cfg = await (await fetch('/config.json')).json();
+  async function refresh() { if (!window.dev) return; const a = await dev.accounts(); dev.show(document.getElementById('bal'), [['Buyer (test account 0)', await dev.balance(a[0])], ['Fee recipient', await dev.balance(cfg.feeRecipient)]], document.getElementById('log')); }
+  refresh();
+})();
+</script>
+</body>
+</html>

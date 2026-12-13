@@ -1,0 +1,31 @@
+{% extends '@admin/default_frame.twig' %}
+
+{% set menus = ['store', 'plugin', 'plugin_list'] %}
+
+{% block title %}yenrail JPYC{% endblock %}
+{% block sub_title %}設定{% endblock %}
+
+{% block main %}
+<div class="c-contentsArea__cols">
+    <div class="c-contentsArea__primaryCol">
+        <div class="c-primaryCol">
+            <div class="card rounded border-0 mb-4">
+                <div class="card-header"><span>設定（EC-CUBE の .env）</span></div>
+                <div class="card-body">
+                    <p>API キーと Webhook の秘密は、データベースではなく .env に置きます。ここでは値を表示しません。</p>
+                    <table class="table">
+                        <tbody>
+                        {% for r in rows %}
+                            <tr><th>{{ r.name }}</th><td>{{ r.set ? '設定済み' : '未設定' }}</td><td>{{ r.shown }}</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                    <p>決済サーバーの WEBHOOK_URL: <code>{{ webhook }}</code></p>
+                    <p>決済サーバーの PAY_ORIGINS に、このショップのオリジンを入れてください。</p>
+                    <p>{{ ready ? 'JPYC の支払い方法は使える状態です。' : 'YENRAIL_ENDPOINT と YENRAIL_API_KEY を設定すると、JPYC の支払い方法が使えるようになります。' }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,20 @@
+# Keep secrets and everything the image does not use out of the build context.
+.git
+.github
+.env
+.env.*
+!.env.example
+node_modules
+artifacts
+cache
+coverage
+coverage.json
+reports
+test
+contracts
+demo
+examples
+templates
+data
+*.db
+*.db-*

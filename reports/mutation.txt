@@ -1,0 +1,74 @@
+Mutation testing: is every injected bug caught? (2026-12-13T10:48:55Z, 6 workers in parallel)
+1	caught (2 failing)	offer signature not checked
+2	caught (1 failing)	out-of-gas payout deferred instead of reverting
+3	caught (1 failing)	rejections not capped
+4	caught (1 failing)	no time to redo the work after a rejection
+5	caught (47 failing)	project share not capped
+6	caught (2 failing)	deal fee below the project fee allowed
+7	caught (1 failing)	offer deadline not checked
+8	caught (8 failing)	offer can be reused
+9	caught (44 failing)	a directly opened deal starts as funded
+10	caught (3 failing)	cap not checked
+11	caught (2 failing)	payee may be the payer
+12	caught (1 failing)	payee may be the contract
+13	caught (1 failing)	fee may exceed the amount
+14	caught (1 failing)	minimum review period not checked
+15	caught (2 failing)	action nonce not checked
+16	caught (2 failing)	action nonce not advanced
+17	caught (2 failing)	action deadline not checked
+18	caught (5 failing)	anyone can release
+19	caught (3 failing)	anyone can refund
+20	caught (2 failing)	payer can cancel after acceptance
+21	caught (3 failing)	payee can accept after the deadline
+22	caught (3 failing)	payee can deliver after the deadline
+23	caught (1 failing)	delivery deadline off by one second
+24	caught (2 failing)	delivery hash not stored
+25	caught (2 failing)	payer can reject after the review period
+26	caught (1 failing)	rejection deadline off by one second
+27	caught (6 failing)	rejection count not decremented
+28	caught (2 failing)	rejection does not extend the deadline
+29	caught (6 failing)	payer can reclaim before the deadline
+30	caught (1 failing)	reclaim boundary off by one second
+31	caught (3 failing)	payer can reclaim a delivered deal
+32	caught (1 failing)	split may exceed the amount
+33	caught (2 failing)	proposer can accept their own split
+34	caught (1 failing)	split accepted with a different amount
+35	caught (1 failing)	deadline can be shortened
+36	caught (2 failing)	deadline can be extended without limit
+37	caught (2 failing)	dispute can be raised repeatedly
+38	caught (2 failing)	dispute allowed while rejections remain
+39	caught (4 failing)	dispute does not extend the review period
+40	caught (4 failing)	release allowed before the review period ends
+41	caught (3 failing)	timed release boundary off by one second
+42	caught (6 failing)	timed release allowed without delivery
+43	caught (7 failing)	fees sent to the caller
+44	caught (2 failing)	fee ledger not cleared
+45	caught (7 failing)	fee not proportional on a split
+46	caught (16 failing)	fee not credited
+47	caught (8 failing)	project fee not credited
+48	caught (5 failing)	project fee returned with a refund
+49	caught (10 failing)	project fee taken twice from a refund
+50	caught (13 failing)	payer's share sent to the payee
+51	caught (7 failing)	deal not marked closed
+52	caught (1 failing)	fee-on-transfer token accepted (direct path)
+53	caught (1 failing)	allowance path: payment signature not checked
+54	caught (1 failing)	allowance path: deadlines not checked
+55	caught (1 failing)	allowance path: payment deadline not checked
+56	caught (1 failing)	allowance path: offer deadline not checked
+57	caught (1 failing)	allowance path: deadline off by one second
+58	caught (2 failing)	allowance path: voided signature accepted
+59	caught (2 failing)	allowance path: offer can be reused
+60	caught (2 failing)	allowance path: offer signature not checked
+61	caught (1 failing)	allowance path: fee-on-transfer token accepted
+62	caught (6 failing)	allowance path: deal starts as offered
+63	caught (2 failing)	voidPayment recorded for the wrong account
+64	caught (14 failing)	payment signature not bound to the offer
+65	caught (6 failing)	refused payout not recorded
+66	caught (5 failing)	refused payout recorded for the wrong account
+67	caught (8 failing)	successful payout also recorded (double pay)
+68	caught (2 failing)	deferred payout not cleared when pushed
+69	caught (5 failing)	deferred payout sent to the caller
+70	caught (5 failing)	a refused payout reverts everything (one freeze blocks the other party)
+71	caught (3 failing)	signed action: signature not checked
+72	caught (33 failing)	signed action: signature not bound to the actor
+end 72

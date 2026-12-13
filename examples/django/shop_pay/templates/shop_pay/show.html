@@ -1,0 +1,18 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Order {{ order.id }}</title></head>
+<body>
+<h1>Order {{ order.id }}</h1>
+{% if order.status == "paid" %}
+  <p id="state">Paid. Thank you.</p>
+{% else %}
+  <p id="state">Pay {{ order.amount }} yen in JPYC.</p>
+  <div id="pay" data-invoice="{{ invoice.id }}"></div>
+  <script src="{{ sdk }}"></script>
+  {{ button|json_script:"pay-config" }}
+  <script>
+    var c = JSON.parse(document.getElementById("pay-config").textContent);
+    c.onPaid = function () { window.location.reload(); };
+    Yenrail.checkoutButton("#pay", c);
+  </script>
+{% endif %}
+</body></html>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Shop demo: 1 yen per payment</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.6 system-ui, sans-serif; color: #101828; background: #f6f7f9; }
+  header, main { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+  header { padding-top: 24px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  p { margin: 0 0 8px; }
+  .muted { color: #667085; }
+  main { display: grid; gap: 14px; padding-bottom: 40px; }
+  section { background: #fff; border: 1px solid #e4e7ec; border-radius: 12px; padding: 16px 18px; }
+  .products { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .product { border: 1px solid #e4e7ec; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .price { font-weight: 700; }
+  button { font: inherit; border: 1px solid #101828; border-radius: 8px; padding: 7px 12px; background: #101828; color: #fff; cursor: pointer; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 4px 0; border-bottom: 1px solid #f0f1f3; }
+  td:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+  pre { margin: 0; padding: 12px; background: #0b1220; color: #d6e2ff; border-radius: 8px; font: 12.5px/1.6 ui-monospace, Consolas, monospace; overflow: auto; }
+  .unlocked { color: #067647; font-weight: 700; margin-top: 10px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 data-t="title">A shop that takes JPYC for 1 yen per payment</h1>
+  <p class="muted" data-t="lead">A throwaway local chain and a mock token. No real money moves. The buyer signs once and pays the price, nothing more. In that one transaction the shop receives the price less 1 JPYC and the project receives 1 JPYC. Nobody holds the money in between.</p>
+</header>
+<main>
+  <section>
+    <h2 data-t="products">Products</h2>
+    <div class="products" id="products"></div>
+  </section>
+  <section id="checkout-section" hidden>
+    <h2 data-t="checkout">Checkout</h2>
+    <div id="pay"></div>
+    <div id="unlocked" class="unlocked" hidden></div>
+    <p id="fund-row" hidden style="margin-top:12px"><button type="button" id="fund"></button> <span class="muted" id="fund-note"></span></p>
+  </section>
+  <section>
+    <h2 data-t="balances">Balances</h2>
+    <table><tbody id="balances"></tbody></table>
+    <p class="muted" data-t="gasNote" style="margin-top:8px">The buyer's gas balance does not change: the shop's gas wallet sends the signed transfer.</p>
+  </section>
+  <section>
+    <h2 data-t="howto">What the shop wrote</h2>
+    <pre id="snippet"></pre>
+  </section>
+</main>
+<script src="/yenrail.js"></script>
+<script>
+(async function () {
+  const query = new URLSearchParams(location.search);
+  const ja = query.get('lang') === 'ja';
+  const empty = query.get('empty') === '1'; // a buyer whose wallet has no JPYC yet
+  const noApp = query.get('app') === '0'; // a buyer with no wallet app: only the passkey wallet
+  const T = ja ? {
+    title: 'JPYC を 1 回 1 円で受け取るお店', lead: '使い捨ての手元のチェーンとテスト用の通貨です。本物のお金は動きません。買う人は 1 回署名して、値段のとおりに払うだけです。その 1 つの取引の中で、お店に値段から 1 JPYC を引いた額が、プロジェクトに 1 JPYC が届きます。間で預かる人はいません。',
+    products: '商品', checkout: 'お会計', balances: '残高', gasNote: '買う人のガス代の残高は変わりません。署名した送金は、お店のガス用のウォレットが送ります。', howto: 'お店が書いたもの',
+    buy: '購入', buyer: '買う人の JPYC（ウォレットアプリ）', shop: 'お店の JPYC', project: 'プロジェクトの JPYC（1 回 1 円）', relay: '中継の JPYC（財布の送金 1 回 1 円）', buyerGas: '買う人のガス代の残高', unlocked: 'ダウンロードできます: ',
+    fund: 'JPYC の到着（デモ）', fundNote: '本物では、JPYC の発行と銀行振込にあたります。', reserved: '署名済み・入金待ち', dashboard: 'お店の管理画面',
+  } : { dashboard: 'Shop dashboard', buy: 'Buy', buyer: 'Buyer JPYC (wallet app)', shop: 'Shop JPYC', project: 'Project JPYC (1 per payment)', relay: 'Relay JPYC (1 per wallet payment)', buyerGas: 'Buyer gas balance', unlocked: 'Download unlocked: ', fund: 'Pretend the JPYC arrived (demo)', fundNote: 'In real life: issuing JPYC and a bank transfer.' };
+  if (ja) {
+    document.documentElement.lang = 'ja';
+    document.querySelectorAll('[data-t]').forEach((n) => { if (T[n.dataset.t]) n.textContent = T[n.dataset.t]; });
+  }
+  const $ = (id) => document.getElementById(id);
+  const fmt = (v) => Number(v).toLocaleString('en-US', { maximumFractionDigits: 4 });
+  let state = await (await fetch('/api/state')).json();
+  // the shop owner's side: sales, payments, customers and payment links (the key is in the address for the demo only)
+  const dash = document.createElement('a');
+  dash.href = state.dashboardUrl.replace('#', (ja ? '?lang=ja' : '') + '#');
+  dash.target = '_blank';
+  dash.rel = 'noopener';
+  dash.textContent = T.dashboard;
+  document.querySelector('header').append(dash);
+  const rpc = Yenrail.httpProvider('/rpc');
+  // Stands in for a wallet: the local chain's accounts are unlocked, so it signs for the buyer.
+  const wallet = { request: ({ method, params }) => (method === 'eth_requestAccounts' || method === 'eth_accounts' ? Promise.resolve([empty ? state.emptyBuyer : state.buyer]) : rpc.request({ method, params })) };
+
+  async function refresh() {
+    state = await (await fetch('/api/state')).json();
+    const rows = [[T.buyer, fmt(empty ? state.balances.emptyBuyer : state.balances.buyer)], [T.shop, fmt(state.balances.shop)], [T.project, fmt(state.balances.project)], [T.relay, fmt(state.balances.relay)], [T.buyerGas, fmt(state.balances.buyerGas)]];
+    $('balances').replaceChildren(...rows.map(([k, v]) => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td></td><td></td>';
+      tr.children[0].textContent = k;
+      tr.children[1].textContent = v;
+      return tr;
+    }));
+  }
+
+  $('products').replaceChildren(...state.products.map((p) => {
+    const box = document.createElement('div');
+    box.className = 'product';
+    const name = document.createElement('div');
+    name.textContent = ja ? p.titleJa : p.title;
+    const price = document.createElement('div');
+    price.className = 'price';
+    price.textContent = fmt(p.price) + ' JPYC';
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = T.buy;
+    b.addEventListener('click', async () => {
+      const { invoice } = await (await fetch('/api/buy', { method: 'POST', body: JSON.stringify({ productId: p.id, lang: ja ? 'ja' : 'en' }) })).json();
+      $('checkout-section').hidden = false;
+      $('unlocked').hidden = true;
+      Yenrail.checkoutButton('#pay', {
+        endpoint: '/pay', invoice, provider: noApp ? undefined : wallet, wallet: state.walletUrl, locale: ja ? 'ja' : 'en',
+        pollMs: 2000,
+        onReserved: () => { $('fund-row').hidden = false; },
+        onPaid: (inv) => {
+          $('fund-row').hidden = true;
+          $('unlocked').hidden = false;
+          $('unlocked').textContent = T.unlocked + (ja ? p.titleJa : p.title);
+          refresh();
+        },
+      });
+    });
+    box.append(name, price, b);
+    return box;
+  }));
+
+  $('snippet').textContent = [
+    '// server (Node): line 1',
+    "const checkout = createCheckout({ payee: SHOP_WALLET, rpcUrl, gasWallet, splitter, onPaid });  // JPYC on Polygon",
+    "app.use('/pay', checkout.handler);",
+    "const invoice = await checkout.createInvoice({ amount: '1200' });",
+    '',
+    '// page: line 2',
+    '<script src="yenrail.js"><\/script>',
+    "Yenrail.checkoutButton('#pay', { endpoint: '/pay', invoice: invoice.id, wallet: WALLET_URL, onPaid });",
+  ].join('\n');
+
+  $('fund').textContent = T.fund;
+  $('fund-note').textContent = T.fundNote;
+  $('fund').addEventListener('click', async () => {
+    await fetch('/api/fund', { method: 'POST' });
+    refresh();
+  });
+
+  refresh();
+})();
+</script>
+</body>
+</html>

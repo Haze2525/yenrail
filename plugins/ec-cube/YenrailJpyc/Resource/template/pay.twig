@@ -1,0 +1,28 @@
+{% extends 'default_frame.twig' %}
+
+{% set body_class = 'cart_page' %}
+
+{% block main %}
+<div class="ec-role">
+    <div class="ec-pageHeader">
+        <h1>JPYCでのお支払い</h1>
+    </div>
+</div>
+<div class="ec-role">
+    <p>ご注文番号 {{ Order.orderNo }} の代金 {{ Order.paymentTotal|price }} を、JPYCでお支払いください（1 JPYC = 1 円）。</p>
+    <p>お支払いを確かめてから、ご注文を受け付けます。</p>
+    <div id="yenrail-jpyc" data-invoice="{{ invoice.id }}" style="margin:24px 0"></div>
+    <p><a href="{{ url('yenrail_jpyc_return') }}">お支払いの後、画面が変わらない時はこちら</a></p>
+</div>
+{% endblock %}
+
+{% block javascript %}
+<script src="{{ sdk_url }}"></script>
+<script>
+(function () {
+    var c = {{ button|json_encode|raw }};
+    c.onPaid = function () { window.location.href = {{ url('yenrail_jpyc_return')|json_encode|raw }}; };
+    Yenrail.checkoutButton('#yenrail-jpyc', c);
+})();
+</script>
+{% endblock %}

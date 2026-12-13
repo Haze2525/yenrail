@@ -1,0 +1,40 @@
+  でたらめな操作の試験（60 回 × 100 手・種 11）
+      通った操作 1533・はじかれた操作 4175・開いた取引 501・閉じた取引 501・使い回しの攻撃 362 回（通った 0）
+      閉じ方の内訳 {"released":47,"review-timeout":51,"reclaimed":137,"cancelled":160,"refunded":90,"split":16}
+      通った操作の内訳 {"Accept":72,"Cancel":87,"Deliver":111,"Release":47,"Reject":19,"Reclaim":4,"Refund":90,"ProposeSplit":204,"AcceptSplit":16,"Extend":39,"Dispute":5}
+  1 passing (45s)
+  でたらめな操作の試験（60 回 × 100 手・種 12）
+      通った操作 1447・はじかれた操作 4186・開いた取引 477・閉じた取引 477・使い回しの攻撃 356 回（通った 0）
+      閉じ方の内訳 {"cancelled":139,"reclaimed":123,"refunded":111,"released":59,"review-timeout":39,"split":6}
+      通った操作の内訳 {"Accept":62,"Cancel":75,"Deliver":102,"Release":59,"Reject":15,"Reclaim":8,"Refund":111,"ProposeSplit":199,"AcceptSplit":6,"Extend":35,"Dispute":3}
+  1 passing (42s)
+  でたらめな操作の試験（60 回 × 100 手・種 13）
+      通った操作 1398・はじかれた操作 4227・開いた取引 422・閉じた取引 422・使い回しの攻撃 318 回（通った 0）
+      閉じ方の内訳 {"refunded":84,"cancelled":117,"reclaimed":95,"released":60,"review-timeout":45,"split":21}
+      通った操作の内訳 {"Accept":62,"Cancel":73,"Deliver":112,"Release":60,"Reject":22,"Reclaim":1,"Refund":84,"ProposeSplit":235,"AcceptSplit":21,"Extend":26,"Dispute":6}
+  1 passing (40s)
+  でたらめな操作の試験（60 回 × 100 手・種 14）
+      通った操作 1556・はじかれた操作 4083・開いた取引 508・閉じた取引 508・使い回しの攻撃 337 回（通った 0）
+      閉じ方の内訳 {"cancelled":155,"released":43,"refunded":101,"reclaimed":135,"review-timeout":58,"split":16}
+      通った操作の内訳 {"Accept":72,"Cancel":92,"Deliver":124,"Release":43,"Reject":20,"Reclaim":6,"Refund":101,"ProposeSplit":186,"AcceptSplit":16,"Extend":55,"Dispute":4}
+  1 passing (44s)
+  でたらめな操作の試験（60 回 × 100 手・種 15）
+      通った操作 1634・はじかれた操作 4100・開いた取引 537・閉じた取引 537・使い回しの攻撃 321 回（通った 0）
+      閉じ方の内訳 {"refunded":84,"released":70,"reclaimed":156,"review-timeout":54,"cancelled":161,"split":12}
+      通った操作の内訳 {"Accept":74,"Cancel":88,"Deliver":106,"Release":70,"Reject":18,"Reclaim":13,"Refund":84,"ProposeSplit":205,"AcceptSplit":12,"Extend":62,"Dispute":3}
+  1 passing (45s)
+  でたらめな操作の試験（60 回 × 100 手・種 16）
+      通った操作 1768・はじかれた操作 4038・開いた取引 599・閉じた取引 599・使い回しの攻撃 361 回（通った 0）
+      閉じ方の内訳 {"cancelled":186,"refunded":108,"review-timeout":58,"reclaimed":173,"released":56,"split":18}
+      通った操作の内訳 {"Accept":90,"Cancel":110,"Deliver":126,"Release":56,"Reject":20,"Reclaim":5,"Refund":108,"ProposeSplit":197,"AcceptSplit":18,"Extend":49,"Dispute":1}
+  1 passing (46s)
+  でたらめな操作の試験（60 回 × 100 手・種 17）
+      通った操作 1552・はじかれた操作 4141・開いた取引 495・閉じた取引 495・使い回しの攻撃 333 回（通った 0）
+      閉じ方の内訳 {"refunded":82,"cancelled":150,"review-timeout":72,"reclaimed":116,"released":52,"split":23}
+      通った操作の内訳 {"Accept":75,"Cancel":86,"Deliver":130,"Release":52,"Reject":18,"Reclaim":4,"Refund":82,"ProposeSplit":210,"AcceptSplit":23,"Extend":35,"Dispute":6}
+  1 passing (43s)
+  でたらめな操作の試験（60 回 × 100 手・種 18）
+      通った操作 1555・はじかれた操作 4148・開いた取引 520・閉じた取引 520・使い回しの攻撃 323 回（通った 0）
+      閉じ方の内訳 {"review-timeout":52,"released":58,"refunded":82,"reclaimed":147,"cancelled":169,"split":12}
+      通った操作の内訳 {"Accept":74,"Cancel":93,"Deliver":114,"Release":58,"Reject":21,"Reclaim":8,"Refund":82,"ProposeSplit":169,"AcceptSplit":12,"Extend":48,"Dispute":5}
+  1 passing (44s)

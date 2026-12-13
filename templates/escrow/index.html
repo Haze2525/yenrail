@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<title>Escrow template</title>
+</head>
+<body>
+<header>
+  <p><a href="/">Templates</a></p>
+  <h1>Escrow</h1>
+  <p class="muted">Order work made for you. The seller agrees to the terms with one signature, then you pay with one more. The money waits in the contract until you accept the work, or the review period ends.</p>
+</header>
+<main>
+  <section id="choose"><h2>Order</h2>
+    <div class="grid" id="works"></div>
+  </section>
+  <section id="order" hidden><h2 id="order-title">Your order</h2>
+    <p id="status" class="muted" aria-live="polite"></p>
+    <div id="pay"></div>
+    <div id="deal"></div>
+    <p class="muted">Keep this page's address: it is the link to your order.</p>
+  </section>
+  <section class="dev"><h2>Local only</h2>
+    <p class="muted">You are test account 0. <a id="seller-link" href="seller.html">Open the seller's page</a> (test account 1) in another tab to sign the terms and deliver.</p>
+    <div class="row"><button class="secondary" data-skip="7">+7 days</button><button class="secondary" data-skip="15">+15 days</button></div>
+    <table id="bal"></table>
+  </section>
+  <section><h2>The calls</h2><pre>// buyer: order (your server sets the terms and the seller)
+const order = await post('/order', { work, payer: await pay.connect() });
+// seller (seller.html): agree to the terms the server set; the server checks the signature
+const { offerDeadline, offerSig } = await seller.signOffer({ payer: order.payer, terms: order });
+// buyer: pay (one signature), then the server reads the chain
+pay.payButton('#pay', order.offer, { onSuccess: ({ dealId }) => post('/confirm', { orderId, dealId }) });
+// both: the deal and the actions this account may take (deliver, accept, reject, refund, split)
+pay.mount('#deal', { dealId });</pre></section>
+</main>
+<script src="/yenrail.js"></script>
+<script src="/dev.js"></script>
+<script>
+(async function () {
+  const api = '/escrow/api';
+  const $ = (id) => document.getElementById(id);
+  const get = async (p) => (await fetch(api + p, { cache: 'no-store' })).json();
+  const post = async (p, b) => {
+    const r = await fetch(api + p, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+    const j = await r.json();
+    if (!r.ok && j.error) throw new Error(j.error.message);
+    return j;
+  };
+  const cfg = await get('/config');
+  // local: test account 0 signs. Deployed: the passkey wallet (WALLET_URL), or a wallet app when it is unset
+  const passkey = !window.dev && window.YENRAIL_WALLET_URL ? Yenrail.passkeyWallet({ url: window.YENRAIL_WALLET_URL }) : null;
+  const pay = Yenrail({ contract: cfg.escrow, token: cfg.token, chainId: cfg.chainId, tokenName: cfg.tokenName, tokenVersion: cfg.tokenVersion, decimals: cfg.decimals, provider: window.dev ? dev.wallet(0) : passkey || undefined, pollMs: 1500 });
+  const status = (t) => ($('status').textContent = t);
+  const yen = (a) => Number(a).toLocaleString() + ' JPYC';
+  let view = null;
+  let timer = null;
+  let refresh = async () => {};
+
+  for (const w of await get('/works')) {
+    const b = Object.assign(document.createElement('button'), { textContent: 'Order' });
+    b.addEventListener('click', async () => {
+      try {
+        if (passkey) passkey.open(); // in the click itself, so the browser lets the window open
+        const payer = await pay.connect();
+        const order = await post('/order', { work: w.id, payer });
+        location.hash = 'order=' + order.orderId;
+        show(order);
+      } catch (e) {
+        alert(e.message);
+      }
+    });
+    const d = document.createElement('div');
+    d.className = 'item';
+    d.append(Object.assign(document.createElement('div'), { textContent: w.title }), Object.assign(document.createElement('div'), { className: 'price', textContent: yen(w.amount) }),
+      Object.assign(document.createElement('div'), { className: 'muted', textContent: 'Delivery in ' + w.deliverInDays + ' days, review ' + w.reviewDays + ' days' }), b);
+    $('works').append(d);
+  }
+
+  function show(order) {
+    clearTimeout(timer);
+    $('order').hidden = false;
+    $('order-title').textContent = order.title + ' (' + yen(order.amount) + ')';
+    if (order.paid) {
+      status('Paid into escrow (deal ' + order.dealId + '), checked on chain.');
+      $('pay').replaceChildren();
+      if (!view) view = pay.mount('#deal', { dealId: order.dealId, pollMs: 1500, onChange: () => refresh() });
+      return;
+    }
+    if (!order.offer) {
+      status('Waiting for the seller to agree to the terms. This page updates by itself.');
+      timer = setTimeout(async () => show(await get('/order/' + order.orderId)), 3000);
+      return;
+    }
+    status('The seller agreed. Pay to start the work.');
+    // amounts travel as text; the SDK takes them as numbers in the token's smallest unit
+    const offer = Object.assign({}, order.offer, { terms: Object.assign({}, order.offer.terms, { amount: BigInt(order.offer.terms.amount), fee: BigInt(order.offer.terms.fee) }) });
+    pay.payButton('#pay', offer, {
+      onSuccess: async ({ dealId }) => {
+        const r = await post('/confirm', { orderId: order.orderId, dealId });
+        if (!r.ok) return status('The chain does not match the order: ' + r.problems.join(', '));
+        show(r.order);
+        refresh();
+      },
+    });
+  }
+  const id = (location.hash.match(/order=(ord_[0-9a-f]{32})/) || [])[1];
+  if (id) {
+    const order = await get('/order/' + id);
+    if (order.orderId) show(order);
+  }
+
+  // local only: move the chain's clock and show balances
+  if (window.dev) {
+    const accts = await dev.accounts();
+    const local = await (await fetch('/config.json')).json();
+    if (local.sellerToken) $('seller-link').href = 'seller.html#key=' + local.sellerToken;
+    refresh = async () => dev.show($('bal'), [['Buyer (test account 0)', await dev.balance(accts[0])], ['Seller (test account 1)', await dev.balance(accts[1])], ['In escrow', await dev.balance(cfg.escrow)]]);
+    document.querySelectorAll('[data-skip]').forEach((b) => b.addEventListener('click', async () => {
+      await dev.skip(Number(b.dataset.skip));
+      if (view) await view.refresh();
+      refresh();
+    }));
+    refresh();
+  }
+})();
+</script>
+</body>
+</html>

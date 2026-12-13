@@ -1,0 +1,115 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npx hardhat compile
+      - run: npx hardhat test
+      - run: npm run test:polygon
+      - name: End-to-end scenarios (local chain)
+        run: npx hardhat run scripts/run-all.cjs
+      - name: The API description is up to date
+        run: node scripts/build-openapi.cjs --check
+      - name: The server types fit how a shop uses them
+        run: bash scripts/check-types.sh
+      - name: The shop checkout end to end over a real JSON-RPC node (local chain)
+        run: node scripts/testnet-shop.cjs local
+
+  # the stores and the standalone server against a real PostgreSQL (the standby takes over)
+  postgres:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx hardhat compile
+      - run: npx hardhat test test/stores.cjs test/standalone.cjs
+        env:
+          PG_URL: postgres://postgres:test@127.0.0.1:5432/postgres
+
+  # the container image: built, started read-only as a non-root user, and asked for an invoice
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: bash scripts/smoke-docker.sh
+      - name: The PHP client against a running server
+        run: bash scripts/smoke-php.sh
+
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx hardhat coverage
+        env:
+          NODE_OPTIONS: --max-old-space-size=6144
+      - name: Coverage floors for the production contracts
+        run: node scripts/check-coverage.cjs
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Package contents and entry points
+        run: |
+          npm pack --dry-run
+          node -e "const E=require('yenrail');require('yenrail/relay');require('yenrail/watcher');require('yenrail/standalone');require('yenrail/kv-sqlite');require('yenrail/kv-postgres');require('yenrail/events');require('yenrail/receipt');if(typeof E.toCsv!=='function')process.exit(1)"
+          node bin/yenrail.cjs openapi > /dev/null
+
+  slither:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - uses: crytic/slither-action@v0.4.0
+        with:
+          slither-args: --filter-paths "node_modules|contracts/test" --exclude-informational --exclude-optimization --fail-medium

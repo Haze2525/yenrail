@@ -1,0 +1,251 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Yenrail demo: a sample marketplace</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.7 system-ui, "Hiragino Sans", "Yu Gothic UI", sans-serif; color: #101828; background: #f6f7f9; }
+  header { background: #101828; color: #fff; padding: 18px 20px; }
+  header h1 { margin: 0; font-size: 18px; }
+  header p { margin: 4px 0 0; color: #c9ced8; font-size: 13px; }
+  main { max-width: 1040px; margin: 0 auto; padding: 20px 16px 60px; display: grid; gap: 16px; }
+  main > *, .cols > * { min-width: 0; }
+  section { background: #fff; border: 1px solid #e4e7ec; border-radius: 12px; padding: 16px 18px; }
+  h2 { margin: 0 0 10px; font-size: 15px; }
+  .cols { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+  .muted { color: #667085; font-size: 13px; }
+  .kv { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; }
+  .kv span:first-child { color: #667085; }
+  button.plain { font: inherit; border: 1px solid #d0d5dd; border-radius: 8px; padding: 7px 12px; background: #fff; cursor: pointer; }
+  button.main { font: inherit; font-weight: 600; border: 1px solid #101828; border-radius: 8px; padding: 8px 14px; background: #101828; color: #fff; cursor: pointer; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .ok { color: #067647; font-weight: 600; }
+  .ng { color: #b42318; font-weight: 600; }
+  ol#log { margin: 0; padding-left: 20px; font-size: 13px; max-height: 220px; overflow: auto; }
+  pre { margin: 0; padding: 12px; background: #0b1220; color: #d6e2ff; border-radius: 8px; font: 12.5px/1.6 ui-monospace, Consolas, monospace; overflow: auto; }
+  code { font: 12.5px ui-monospace, Consolas, monospace; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Yenrail demo: a sample marketplace</h1>
+  <p>This runs on a throwaway local chain with a mock token. No real money moves. Demo accounts stand in for wallets (payer, payee, platform). The payer and the payee only sign; the relayer sends the transactions.</p>
+</header>
+<main>
+  <section>
+    <h2>1. Order, the payee accepts, the payer pays</h2>
+    <div id="order" class="muted">No order yet.</div>
+    <div class="row" style="margin-top:10px">
+      <button class="main" id="new-order" type="button">Create an order</button>
+      <button class="plain" id="accept-order" type="button" disabled>Payee: accept the terms</button>
+      <div id="pay"></div>
+    </div>
+    <div id="confirm" style="margin-top:8px"></div>
+  </section>
+
+  <div class="cols">
+    <section>
+      <h2>2. The payer's view</h2>
+      <div id="payer-view" class="muted">The deal appears here after payment.</div>
+    </section>
+    <section>
+      <h2>2. The payee's view</h2>
+      <div id="payee-view" class="muted">The deal appears here after payment.</div>
+    </section>
+  </div>
+
+  <div class="cols">
+    <section>
+      <h2>Balances</h2>
+      <div class="kv"><span>Payer</span><span id="bal-payer">-</span></div>
+      <div class="kv"><span>Payee</span><span id="bal-payee">-</span></div>
+      <div class="kv"><span>Held by the contract</span><span id="bal-contract">-</span></div>
+      <div class="kv"><span>Platform (fees waiting in the contract)</span><span id="fees-owed">-</span></div>
+      <div class="kv"><span>Platform (fees received)</span><span id="bal-platform">-</span></div>
+      <div class="kv"><span>Relayer (must stay at zero)</span><span id="bal-relayer">-</span></div>
+      <div class="kv"><span>Books (balance = open deals + fees + deferred payouts)</span><span id="reconcile">-</span></div>
+      <div class="row" style="margin-top:8px">
+        <button class="plain" id="withdraw" type="button">Push fees to the platform</button>
+        <span id="withdraw-msg" class="muted"></span>
+      </div>
+    </section>
+    <section>
+      <h2>Move time forward (demo only)</h2>
+      <div class="kv"><span>Chain time</span><span id="clock">-</span></div>
+      <div class="row" style="margin-top:8px">
+        <button class="plain" data-skip="1" type="button">+1 day</button>
+        <button class="plain" data-skip="7" type="button">+7 days</button>
+        <button class="plain" data-skip="14" type="button">+14 days</button>
+        <button class="plain" data-skip="15" type="button">+15 days</button>
+      </div>
+      <p class="muted" style="margin:8px 0 0">Use this to try the review period running out or a missed delivery deadline.</p>
+    </section>
+  </div>
+
+  <section>
+    <h2>Trace (the current deal, from the start)</h2>
+    <ol id="log"><li class="muted">Nothing yet.</li></ol>
+  </section>
+
+  <section>
+    <h2>How to embed it</h2>
+    <pre id="snippet"></pre>
+  </section>
+</main>
+
+<script src="/yenrail.js"></script>
+<script>
+(async function () {
+  const $ = (id) => document.getElementById(id);
+  const cfg = await (await fetch('/config.json')).json();
+  const relay = async (tx) => {
+    const res = await fetch('/relay', { method: 'POST', body: JSON.stringify(tx) });
+    const json = await res.json();
+    if (!res.ok) { const e = new Error(json.error); e.data = json.data; throw e; }
+    return json;
+  };
+  const wallet = (account) => Yenrail({ contract: cfg.contract, token: cfg.token, chainId: cfg.chainId, provider: Yenrail.httpProvider('/rpc'), account, relay, pollMs: 200 });
+  const payer = wallet(cfg.accounts.payer);
+  const payee = wallet(cfg.accounts.payee);
+  const reader = wallet(null);
+  const rpc = Yenrail.httpProvider('/rpc');
+  const yen = (v) => Number(v).toLocaleString('en-US');
+  const names = { [cfg.accounts.payer.toLowerCase()]: 'payer', [cfg.accounts.payee.toLowerCase()]: 'payee', [cfg.accounts.platform.toLowerCase()]: 'platform', [cfg.accounts.relayer.toLowerCase()]: 'relayer' };
+  const who = (a) => names[String(a).toLowerCase()] || String(a).slice(0, 8) + '…';
+
+  let order = null;
+  let offer = null;
+  let dealId = null;
+  let views = [];
+
+  $('snippet').textContent = [
+    '<script src="yenrail.js"><\/script>',
+    '<script>',
+    "  const pay = Yenrail({ contract: '" + cfg.contract + "', token: '" + cfg.token + "', chainId: " + cfg.chainId + ', relay });',
+    '',
+    '  // payee: agree to the terms when taking the order (one signature)',
+    '  const offer = await pay.signOffer({ payer, terms: { orderId, payee, amount: \'10000\', fee: \'500\', feeRecipient,',
+    '    deliverInDays: 14, reviewDays: 14, revisionDays: 7, rejects: 2 } });',
+    '',
+    '  // payer: pay (one signature, no approval, no gas)',
+    "  pay.payButton('#pay', offer, { onSuccess: ({ dealId }) => fetch('/api/confirm', { method: 'POST', body: JSON.stringify({ orderId, dealId }) }) });",
+    '',
+    '  // both: the state of the deal and the actions this account may take',
+    "  pay.mount('#deal', { dealId });",
+    '<\/script>',
+    '',
+    '// server (Node): never trust a deal id from the browser; read the chain to verify, trace and reconcile',
+    'const pay = Yenrail({ contract, token, chainId, rpcUrl });',
+    'const { ok, problems } = await pay.verify({ dealId, orderId, payee, amount, fee, feeRecipient });',
+    'const timeline = await pay.trace(dealId);     // when, who acted, who relayed, where the money went',
+    'const books = await pay.reconcile();          // contract balance == open deals + fees + deferred payouts',
+  ].join('\n');
+
+  async function tokenBalance(addr) {
+    const data = '0x70a08231' + addr.slice(2).toLowerCase().padStart(64, '0');
+    return Yenrail.formatUnits(BigInt(await rpc.request({ method: 'eth_call', params: [{ to: cfg.token, data }, 'latest'] })), 18);
+  }
+
+  const actName = { accept: 'accepted', cancel: 'cancelled', deliver: 'delivery declared', release: 'released', reject: 'rejected', reclaim: 'reclaimed', refund: 'refunded in full', proposeSplit: 'split proposed', acceptSplit: 'split accepted', extend: 'deadline extended', dispute: 'disputed' };
+  function traceText(e) {
+    const at = new Date(e.at * 1000).toLocaleString('en-GB', { dateStyle: 'short', timeStyle: 'short' });
+    if (e.type === 'Opened') return at + '  funded ' + yen(e.amount) + ' (fee ' + yen(e.fee) + ')  actor: ' + who(e.payer) + '  sent by: ' + who(e.sender);
+    if (e.type === 'Acted') return at + '  ' + actName[e.act] + (e.payeeAmount ? ' (' + yen(e.payeeAmount) + ' to the payee)' : '') + '  actor: ' + who(e.actor) + '  sent by: ' + who(e.sender);
+    return at + '  paid out: payee ' + yen(e.toPayee) + ', payer ' + yen(e.toPayer) + ', fee ' + yen(e.fee) + ' (' + e.reason + ')';
+  }
+
+  async function refreshSide() {
+    const [a, b, c, p, r, owed, now, books] = await Promise.all([
+      tokenBalance(cfg.accounts.payer), tokenBalance(cfg.accounts.payee), tokenBalance(cfg.contract), tokenBalance(cfg.accounts.platform),
+      tokenBalance(cfg.accounts.relayer), reader.feesOwed(cfg.accounts.platform), reader.now(), reader.reconcile(),
+    ]);
+    $('bal-payer').textContent = yen(a);
+    $('bal-payee').textContent = yen(b);
+    $('bal-contract').textContent = yen(c);
+    $('bal-platform').textContent = yen(p);
+    $('bal-relayer').textContent = yen(r);
+    $('fees-owed').textContent = yen(owed);
+    $('reconcile').textContent = books.ok ? 'balanced' : 'NOT balanced (off by ' + books.diff + ')';
+    $('reconcile').className = books.ok ? 'ok' : 'ng';
+    $('clock').textContent = new Date(now * 1000).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' });
+    if (dealId) {
+      const t = (await reader.trace(dealId)).filter((e) => e.type !== 'Schedule');
+      $('log').replaceChildren(...t.map((e) => { const li = document.createElement('li'); li.textContent = traceText(e); return li; }));
+    }
+  }
+
+  function showOrder() {
+    const rows = [
+      ['Order', order.title + ' (' + order.orderId + ')'], ['Amount', yen(order.amount)], ['of which fee (5%, no fixed part)', yen(order.fee)],
+      ['Delivery deadline', order.deliverInDays + ' days after payment'], ['Review period', order.reviewDays + ' days after delivery'], ['Rejections', 'up to ' + order.rejects],
+    ];
+    $('order').className = '';
+    $('order').replaceChildren(...rows.map(([k, v]) => {
+      const d = document.createElement('div'); d.className = 'kv';
+      const x = document.createElement('span'); x.textContent = k;
+      const y = document.createElement('span'); y.textContent = v;
+      d.append(x, y); return d;
+    }));
+  }
+
+  $('new-order').addEventListener('click', async () => {
+    order = await (await fetch('/api/orders', { method: 'POST' })).json();
+    offer = null;
+    dealId = null;
+    showOrder();
+    $('confirm').textContent = '';
+    $('pay').replaceChildren();
+    $('accept-order').disabled = false;
+    views.forEach((v) => v.destroy());
+    views = [];
+    $('log').replaceChildren(Object.assign(document.createElement('li'), { className: 'muted', textContent: 'Nothing yet.' }));
+    for (const id of ['payer-view', 'payee-view']) { $(id).className = 'muted'; $(id).textContent = 'The deal appears here after payment.'; }
+  });
+
+  $('accept-order').addEventListener('click', async () => {
+    $('accept-order').disabled = true;
+    offer = await payee.signOffer({ payer: cfg.accounts.payer, terms: order });
+    const line = document.createElement('span');
+    line.className = 'muted';
+    line.textContent = 'The payee agreed to the terms (signed). The payer can pay now.';
+    $('confirm').replaceChildren(line);
+    payer.payButton('#pay', offer, {
+      onSuccess: async (result) => {
+        dealId = result.dealId;
+        const res = await (await fetch('/api/confirm', { method: 'POST', body: JSON.stringify({ orderId: order.orderId, dealId }) })).json();
+        const ok = document.createElement('span');
+        ok.className = res.ok ? 'ok' : 'ng';
+        ok.textContent = res.ok ? 'Server-side verify: match (deal ' + dealId + ')' : 'Server-side verify: mismatch (' + res.problems.join(', ') + ')';
+        $('confirm').replaceChildren(ok);
+        $('pay').replaceChildren();
+        for (const id of ['payer-view', 'payee-view']) $(id).className = '';
+        const deliveryHash = async () => Yenrail.hashBytes(new TextEncoder().encode('delivered content ' + Date.now()));
+        views = [
+          payer.mount('#payer-view', { dealId, pollMs: 1500, onChange: refreshSide }),
+          payee.mount('#payee-view', { dealId, pollMs: 1500, deliveryHash }),
+        ];
+      },
+    });
+  });
+
+  document.querySelectorAll('[data-skip]').forEach((b) => b.addEventListener('click', async () => {
+    await rpc.request({ method: 'evm_increaseTime', params: [Number(b.dataset.skip) * 86400] });
+    await rpc.request({ method: 'evm_mine', params: [] });
+    await Promise.all([refreshSide(), ...views.map((v) => v.refresh())]);
+  }));
+
+  $('withdraw').addEventListener('click', async () => {
+    $('withdraw-msg').textContent = '';
+    try { await reader.pushFees(cfg.accounts.platform); } catch (e) { $('withdraw-msg').textContent = e.message; }
+    refreshSide();
+  });
+
+  refreshSide();
+  setInterval(refreshSide, 3000);
+})();
+</script>
+</body>
+</html>

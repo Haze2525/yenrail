@@ -1,0 +1,24 @@
+# The public demo (scripts/public-demo.cjs) in a container: a small shop on Polygon Amoy, a test network.
+#   docker build -f Dockerfile.demo -t yenrail-demo .
+#   docker run --rm -p 8790:8790 --env-file .env.testnet yenrail-demo
+# .env.testnet holds four testnet-only keys (node scripts/testnet.cjs keys). Never give it a key that holds real funds:
+# the server refuses any chain but Amoy. Put a TLS proxy in front and set TRUST_PROXY=1.
+FROM node:22-alpine AS deps
+WORKDIR /app
+RUN npm install --omit=dev --ignore-scripts --no-audit --no-fund ethers@6.17.0
+
+FROM node:22-alpine
+ENV NODE_ENV=production HOST=0.0.0.0 PORT=8790
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY package.json LICENSE NOTICE ./
+COPY sdk ./sdk
+COPY server ./server
+COPY dashboard ./dashboard
+COPY wallet ./wallet
+COPY demo/public.html ./demo/public.html
+COPY scripts/public-demo.cjs ./scripts/public-demo.cjs
+USER node
+EXPOSE 8790
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s CMD wget -qO- http://127.0.0.1:8790/healthz || exit 1
+CMD ["node", "scripts/public-demo.cjs"]

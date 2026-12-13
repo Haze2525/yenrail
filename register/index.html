@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Register</title>
+<link rel="icon" href="data:,">
+<style nonce="__NONCE__">
+:root { color-scheme: light; --bg: #f5f6f8; --surface: #fff; --line: #e4e7ec; --text: #151922; --text2: #586172; --ink: #151922; --onink: #fff; --ok: #0d7a3e; --okbg: #e5f4eb; --err: #b42318; }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --bg: #0f1115; --surface: #171a20; --line: #2a2f38; --text: #eceef2; --text2: #a6aebb; --ink: #eceef2; --onink: #151922; --ok: #55c788; --okbg: #14291d; --err: #f97066; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; }
+main { max-width: 440px; margin: 0 auto; padding: 20px 16px 40px; }
+h1 { font-size: 15px; font-weight: 600; color: var(--text2); margin: 0 0 16px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; text-align: center; }
+.amount { font-size: 40px; font-weight: 700; letter-spacing: .01em; font-variant-numeric: tabular-nums; margin: 4px 0 8px; }
+.unit { font-size: 18px; font-weight: 600; margin-left: 6px; color: var(--text2); }
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.keys button { font: inherit; font-size: 22px; font-weight: 600; padding: 14px 0; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); cursor: pointer; }
+.primary { display: block; width: 100%; margin-top: 12px; font: inherit; font-weight: 700; font-size: 17px; padding: 15px; border: 0; border-radius: 10px; background: var(--ink); color: var(--onink); cursor: pointer; }
+.primary:disabled { opacity: .4; cursor: default; }
+.secondary { display: block; width: 100%; margin-top: 8px; font: inherit; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--text); cursor: pointer; }
+.qr { background: #fff; display: inline-block; padding: 10px; border-radius: 8px; margin: 8px 0; }
+.qr img { display: block; width: 260px; height: 260px; image-rendering: pixelated; }
+.note { color: var(--text2); font-size: 14px; margin: 6px 0 0; }
+.paid { background: var(--okbg); color: var(--ok); border-radius: 12px; padding: 28px 16px; text-align: center; font-weight: 700; font-size: 22px; }
+.err { color: var(--err); font-size: 14px; margin-top: 10px; }
+input.memo { margin-top: 12px; }
+input { font: inherit; width: 100%; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--text); }
+</style>
+</head>
+<body>
+<main id="app"></main>
+<!--app-->
+</body>
+</html>

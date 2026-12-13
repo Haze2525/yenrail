@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:,">
+<title>Yenrail demo (Polygon Amoy testnet)</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.7 system-ui, "Hiragino Sans", "Noto Sans JP", sans-serif; color: #101828; background: #f6f7f9; }
+  header, main { max-width: 780px; margin: 0 auto; padding: 0 16px; }
+  header { padding-top: 22px; }
+  .top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  h1 { font-size: 21px; margin: 0 0 6px; }
+  h2 { font-size: 16px; margin: 0 0 10px; }
+  p { margin: 0 0 8px; }
+  a { color: #1849a9; }
+  .muted { color: #667085; }
+  .notice { border-left: 3px solid #b54708; padding: 2px 0 2px 10px; margin: 10px 0 14px; color: #7a2e0e; font-size: 14px; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding-bottom: 48px; }
+  section { background: #fff; border: 1px solid #e4e7ec; border-radius: 12px; padding: 16px 18px; min-width: 0; }
+  .products { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .product { border: 1px solid #e4e7ec; border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .price { font-weight: 700; font-variant-numeric: tabular-nums; }
+  button { font: inherit; border: 1px solid #101828; border-radius: 8px; padding: 9px 14px; min-height: 44px; background: #101828; color: #fff; cursor: pointer; }
+  button.secondary { background: #fff; color: #101828; border-color: #d0d5dd; }
+  button:disabled { opacity: .55; cursor: default; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  table { border-collapse: collapse; width: 100%; }
+  td { padding: 6px 0; border-bottom: 1px solid #f0f1f3; vertical-align: top; }
+  td:last-child { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td small { display: block; color: #667085; font: 12px/1.4 ui-monospace, Consolas, monospace; word-break: break-all; }
+  .status { margin-top: 10px; font-size: 14px; min-height: 22px; }
+  .status.ok { color: #067647; font-weight: 700; }
+  .status.bad { color: #b42318; }
+  .steps { margin: 10px 0 0; padding-left: 20px; font-size: 14px; }
+  .steps a { word-break: break-all; }
+  pre { margin: 0; padding: 12px; background: #0b1220; color: #d6e2ff; border-radius: 8px; font: 12.5px/1.6 ui-monospace, Consolas, monospace; overflow: auto; }
+  #own { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #d0d5dd; }
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1 data-t="title"></h1><a id="lang" href="#"></a></div>
+  <p class="muted" data-t="lead"></p>
+  <p class="notice" data-t="notice"></p>
+</header>
+<main>
+  <section>
+    <h2 data-t="products"></h2>
+    <div class="products" id="products"></div>
+  </section>
+  <section id="checkout" hidden>
+    <h2 data-t="checkout"></h2>
+    <p id="chosen"></p>
+    <div class="row">
+      <button type="button" id="demo-pay"></button>
+      <button type="button" id="own-pay" class="secondary"></button>
+    </div>
+    <div id="own" hidden>
+      <p class="muted" id="own-note"></p>
+      <div id="pay"></div>
+    </div>
+    <p class="status" id="status" role="status"></p>
+    <ol class="steps" id="steps"></ol>
+    <p id="refund-row" hidden><button type="button" id="refund" class="secondary"></button></p>
+  </section>
+  <section>
+    <h2 data-t="balances"></h2>
+    <table><tbody id="balances"></tbody></table>
+    <p class="muted" data-t="gasNote" style="margin-top:8px"></p>
+    <p style="margin-top:8px"><a id="dash" target="_blank" rel="noopener" data-t="dashboard"></a></p>
+  </section>
+  <section>
+    <h2 data-t="recent"></h2>
+    <table><tbody id="sales"></tbody></table>
+  </section>
+  <section>
+    <h2 data-t="howto"></h2>
+    <pre id="snippet"></pre>
+  </section>
+</main>
+<script>
+(async function () {
+  const q = new URLSearchParams(location.search);
+  const ja = q.has('lang') ? q.get('lang') === 'ja' : (navigator.language || '').toLowerCase().startsWith('ja');
+  document.documentElement.lang = ja ? 'ja' : 'en';
+  const T = ja ? {
+    title: 'Yenrail デモ', lang: 'English',
+    lead: '試験網（Polygon Amoy）の上で、JPYC での支払いを実際に動かします。買う人は 1 回署名するだけで、ガス代は払いません。代金はチェーンの上で買う人からお店へ直接動き、同じ取引の中で 1 JPYC の手数料が分かれます。',
+    notice: 'ここで動くのは試験用の JPYC で、価値はありません。本物のお金は動きません。契約は外部の監査を受けていません。',
+    products: '商品', checkout: '支払い', buy: '買う', chosen: (t, p) => `${t}（${p} JPYC）`,
+    demoPay: 'デモの買い手で払う', ownPay: '自分の財布で払う',
+    ownNote: 'Polygon Amoy の試験用 JPYC が入った財布（MetaMask など）が要ります。試験用 JPYC の配布所: ',
+    signing: 'デモの買い手が署名し、お店のサーバーがチェーンへ送っています（10 秒ほど）',
+    paid: '支払いが済みました', refunding: 'お店の財布が返金に署名し、チェーンへ送っています', refunded: '返金が済みました',
+    stepPay: (a) => `買う人 → お店 ${a - 1} JPYC + 手数料 1 JPYC（1 つの取引）`, stepRefund: (a) => `お店 → 買う人 ${a} JPYC（返金）`,
+    receipt: '領収書', refund: 'この支払いを返金する', tx: '取引を見る',
+    balances: '残高（チェーンから読んだ値）', buyer: 'デモの買い手', shop: 'お店の財布', fee: '手数料の受け取り先', gas: 'お店のガス代の財布', buyerGas: 'デモの買い手のガス代',
+    gasNote: '買う人のガス代は 0 のままです。署名した送金を、お店のガス代の財布がチェーンへ送ります。お店のサーバーの鍵ではお金は動かせません（このデモだけ、返金を見せるためにお店の財布の鍵をサーバーに置いています）。',
+    dashboard: 'お店の管理画面を開く（読み取り専用）', recent: 'このデモの最近の支払い', none: 'まだありません', refundedTag: '返金済み',
+    howto: 'お店が書いたコード', error: 'うまくいきませんでした: ', gasLow: 'ガス代（試験用の POL）が少なくなっています。支払いが止まることがあります。',
+  } : {
+    title: 'Yenrail demo', lang: '日本語',
+    lead: 'A JPYC payment, for real, on a test network (Polygon Amoy). The buyer signs once and pays no gas. The price moves on chain straight from the buyer to the shop, and a fee of 1 JPYC is split off in the same transaction.',
+    notice: 'What moves here is testnet JPYC, which has no value. No real money moves. The contracts have not had an external audit.',
+    products: 'Products', checkout: 'Checkout', buy: 'Buy', chosen: (t, p) => `${t} (${p} JPYC)`,
+    demoPay: 'Pay as the demo buyer', ownPay: 'Pay with my own wallet',
+    ownNote: 'You need a wallet (MetaMask or another) holding testnet JPYC on Polygon Amoy. The faucet: ',
+    signing: 'The demo buyer signs and the shop\'s server sends it to the chain (about ten seconds)',
+    paid: 'Paid', refunding: 'The shop\'s wallet signs the refund and it is sent to the chain', refunded: 'Refunded',
+    stepPay: (a) => `Buyer → shop ${a - 1} JPYC + fee 1 JPYC (one transaction)`, stepRefund: (a) => `Shop → buyer ${a} JPYC (refund)`,
+    receipt: 'Receipt', refund: 'Refund this payment', tx: 'See the transaction',
+    balances: 'Balances (read from the chain)', buyer: 'Demo buyer', shop: 'Shop\'s wallet', fee: 'Fee recipient', gas: 'Shop\'s gas wallet', buyerGas: 'Demo buyer\'s gas',
+    gasNote: 'The buyer\'s gas stays at 0: the shop\'s gas wallet sends the signed transfer. The keys on a shop\'s server cannot move money (this demo alone keeps the shop wallet\'s key on the server, to show a refund).',
+    dashboard: 'Open the shop\'s dashboard (read-only)', recent: 'Recent payments in this demo', none: 'None yet', refundedTag: 'refunded',
+    howto: 'What the shop wrote', error: 'That did not work: ', gasLow: 'The gas wallet (testnet POL) is running low. Payments may stop.',
+  };
+  for (const el of document.querySelectorAll('[data-t]')) el.textContent = T[el.dataset.t];
+  const $ = (id) => document.getElementById(id);
+  const el = (tag, props, ...kids) => { const n = Object.assign(document.createElement(tag), props || {}); n.append(...kids); return n; };
+  $('lang').textContent = T.lang;
+  $('lang').href = '?lang=' + (ja ? 'en' : 'ja');
+  $('demo-pay').textContent = T.demoPay;
+  $('own-pay').textContent = T.ownPay;
+  $('refund').textContent = T.refund;
+  $('snippet').textContent = "// server\nconst checkout = createCheckout({ payee: SHOP_WALLET, rpcUrl, gasWallet, splitter, onPaid });\napp.use('/pay', checkout.handler);\n\n// page\nYenrail.checkoutButton('#pay', { endpoint: '/pay', invoice, onPaid });";
+
+  const api = async (method, path, body) => {
+    const r = await fetch(path, { method, headers: { 'content-type': 'application/json' }, body: body ? JSON.stringify(body) : undefined });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error((ja && j.error && j.error.messageJa) || (j.error && j.error.message) || String(r.status));
+    return j;
+  };
+  const cfg = await api('GET', '/demo/config');
+  if (cfg.readKey) $('dash').href = '/pay/dashboard#key=' + cfg.readKey;
+  else $('dash').parentNode.hidden = true;
+  $('own-pay').hidden = !cfg.ownWallet;
+  // the SDK is loaded only where the visitor's own wallet can pay
+  if (cfg.ownWallet) await new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src: '/yenrail.js', onload: ok, onerror: no })));
+  const txLink = (hash) => el('a', { href: cfg.explorer + 'tx/' + hash, target: '_blank', rel: 'noopener', textContent: T.tx });
+  const short = (a) => a.slice(0, 8) + '…' + a.slice(-6);
+  const num = (v) => Number(v).toLocaleString(ja ? 'ja-JP' : 'en-US', { maximumFractionDigits: 2 });
+  const setStatus = (text, kind) => { $('status').textContent = text; $('status').className = 'status' + (kind ? ' ' + kind : ''); };
+
+  let current = null; // { invoice, product, amount }
+  let button = null;
+  async function refresh() {
+    let s;
+    try { s = await api('GET', '/demo/state'); } catch (e) { return; }
+    const rows = [[T.buyer, s.buyer.address, num(s.buyer.jpyc) + ' JPYC'], [T.shop, s.shop.address, num(s.shop.jpyc) + ' JPYC'], [T.fee, s.fee.address, num(s.fee.jpyc) + ' JPYC'], [T.buyerGas, '', num(s.buyer.pol) + ' POL'], [T.gas, s.gas.address, s.gas.pol + ' POL']];
+    $('balances').replaceChildren(...rows.map(([k, a, v]) => el('tr', null, el('td', null, k, a ? el('small', { textContent: a }) : ''), el('td', { textContent: v }))));
+    const title = (id) => { const p = cfg.products.find((x) => x.id === id); return p ? (ja ? p.titleJa : p.title) : id; };
+    $('sales').replaceChildren(...(s.sales.length ? s.sales.map((x) => el('tr', null, el('td', null, title(x.product), x.refundTx ? ` (${T.refundedTag})` : '', el('small', { textContent: short(x.payer) + '  ' + new Date(x.at).toLocaleTimeString() })), el('td', null, num(x.amount) + ' JPYC ', txLink(x.txHash)))) : [el('tr', null, el('td', { className: 'muted', textContent: T.none }), el('td'))]));
+    if (s.gas.low && !$('status').textContent) setStatus(T.gasLow, 'bad');
+  }
+  function showPaid(txHash) {
+    setStatus(T.paid, 'ok');
+    $('steps').replaceChildren(el('li', null, T.stepPay(Number(current.amount)) + ' ', txLink(txHash), ' / ', el('a', { href: '/pay/invoice/' + encodeURIComponent(current.invoice) + '/receipt', target: '_blank', rel: 'noopener', textContent: T.receipt })));
+    $('demo-pay').disabled = true;
+    $('own-pay').disabled = true;
+    $('refund-row').hidden = false;
+    $('refund').disabled = false;
+    refresh();
+  }
+  for (const p of cfg.products) {
+    const b = el('button', { type: 'button', textContent: T.buy });
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      try {
+        const { invoice } = await api('POST', '/demo/order', { product: p.id });
+        current = { invoice, product: p, amount: p.price };
+        if (button) button.destroy();
+        button = null;
+        $('checkout').hidden = false;
+        $('own').hidden = true;
+        $('refund-row').hidden = true;
+        $('steps').replaceChildren();
+        $('demo-pay').disabled = false;
+        $('own-pay').disabled = false;
+        $('chosen').textContent = T.chosen(ja ? p.titleJa : p.title, num(p.price));
+        setStatus('');
+        $('checkout').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      } catch (e) {
+        alert(T.error + e.message);
+      } finally {
+        b.disabled = false;
+      }
+    });
+    $('products').append(el('div', { className: 'product' }, el('div', { textContent: ja ? p.titleJa : p.title }), el('div', { className: 'price', textContent: num(p.price) + ' JPYC' }), b));
+  }
+  $('demo-pay').addEventListener('click', async () => {
+    $('demo-pay').disabled = true;
+    $('own-pay').disabled = true;
+    setStatus(T.signing);
+    try {
+      const r = await api('POST', '/demo/pay', { invoice: current.invoice });
+      showPaid(r.txHash);
+    } catch (e) {
+      setStatus(T.error + e.message, 'bad');
+      $('demo-pay').disabled = false;
+      $('own-pay').disabled = false;
+    }
+  });
+  $('own-pay').addEventListener('click', () => {
+    $('own').hidden = false;
+    $('own-note').replaceChildren(T.ownNote, el('a', { href: cfg.faucet, target: '_blank', rel: 'noopener', textContent: cfg.faucet }));
+    if (button) return;
+    button = Yenrail.checkoutButton('#pay', { endpoint: '/pay', invoice: current.invoice, locale: ja ? 'ja' : 'en', explorer: cfg.explorer + 'tx/', onPaid: (inv) => showPaid(inv.txHash), onError: (e) => setStatus(T.error + (e.message || e), 'bad') });
+  });
+  $('refund').addEventListener('click', async () => {
+    $('refund').disabled = true;
+    setStatus(T.refunding);
+    try {
+      const r = await api('POST', '/demo/refund', { invoice: current.invoice });
+      setStatus(T.refunded, 'ok');
+      $('steps').append(el('li', null, T.stepRefund(Number(current.amount)) + ' ', txLink(r.txHash)));
+      refresh();
+    } catch (e) {
+      setStatus(T.error + e.message, 'bad');
+      $('refund').disabled = false;
+    }
+  });
+  refresh();
+  setInterval(refresh, 8000);
+})();
+</script>
+</body>
+</html>

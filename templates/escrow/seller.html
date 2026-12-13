@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<title>Seller - Escrow template</title>
+</head>
+<body>
+<header>
+  <h1>Seller</h1>
+  <p class="muted">Orders for your work. Agree to an order's terms with your wallet (one signature, no gas), and the buyer can pay. Then deliver from the deal below each paid order.</p>
+</header>
+<main>
+  <section id="signin" hidden><h2>Seller key</h2>
+    <p class="muted">Open this page as seller.html#key=&lt;SELLER_TOKEN&gt;, or paste the key here. It stays in this tab only.</p>
+    <form id="key-form" class="row"><input id="key" type="password" autocomplete="off" aria-label="Seller key" required><button>Open</button></form>
+  </section>
+  <section id="orders-box" hidden><h2>Orders</h2>
+    <p id="who" class="muted"></p>
+    <p id="msg" class="muted" aria-live="polite"></p>
+    <div id="orders"></div>
+  </section>
+</main>
+<script src="/yenrail.js"></script>
+<script src="/dev.js"></script>
+<script>
+(async function () {
+  const api = '/escrow/api';
+  const $ = (id) => document.getElementById(id);
+  const yen = (a) => Number(a).toLocaleString() + ' JPYC';
+  let key = sessionStorage.getItem('escrow.seller') || '';
+  const m = location.hash.match(/key=([^&]+)/);
+  if (m) {
+    key = decodeURIComponent(m[1]);
+    sessionStorage.setItem('escrow.seller', key);
+    history.replaceState(null, '', location.pathname); // keep the key out of the address bar and history
+  }
+  const call = async (p, b) => {
+    const r = await fetch(api + p, { method: b ? 'POST' : 'GET', cache: 'no-store', headers: { authorization: 'Bearer ' + key, 'content-type': 'application/json' }, body: b ? JSON.stringify(b) : undefined });
+    const j = await r.json();
+    if (!r.ok) throw Object.assign(new Error((j.error && j.error.message) || 'Error'), { status: r.status });
+    return j;
+  };
+  const cfg = await (await fetch(api + '/config', { cache: 'no-store' })).json();
+  // local: test account 1 signs. Deployed: the seller's own wallet app, or the passkey wallet (WALLET_URL)
+  const passkey = !window.dev && window.YENRAIL_WALLET_URL ? Yenrail.passkeyWallet({ url: window.YENRAIL_WALLET_URL }) : null;
+  const seller = Yenrail({ contract: cfg.escrow, token: cfg.token, chainId: cfg.chainId, tokenName: cfg.tokenName, tokenVersion: cfg.tokenVersion, decimals: cfg.decimals, provider: window.dev ? dev.wallet(1) : passkey || undefined, pollMs: 1500 });
+  const views = new Map();
+  // what the seller hands over: hash the delivered file (or a link to it) so the deal records exactly what was sent
+  const deliveryHash = async () => Yenrail.hashBytes(new TextEncoder().encode('delivered ' + Date.now()));
+
+  $('key-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    key = $('key').value.trim();
+    sessionStorage.setItem('escrow.seller', key);
+    load();
+  });
+
+  async function load() {
+    let list;
+    try {
+      list = await call('/seller/orders');
+    } catch (e) {
+      $('signin').hidden = false;
+      $('orders-box').hidden = true;
+      if (key && e.status === 401) $('key').setCustomValidity('Wrong key'), $('key').reportValidity();
+      return;
+    }
+    $('signin').hidden = true;
+    $('orders-box').hidden = false;
+    $('who').textContent = 'Signing as the seller wallet ' + list.seller + '.';
+    const box = $('orders');
+    for (const o of list.data) {
+      let row = box.querySelector('[data-order="' + o.orderId + '"]');
+      if (!row) {
+        row = document.createElement('div');
+        row.className = 'item';
+        row.dataset.order = o.orderId;
+        box.append(row);
+      }
+      if (row.dataset.state === (o.paid ? 'paid' : o.offer ? 'offered' : 'new')) continue;
+      row.dataset.state = o.paid ? 'paid' : o.offer ? 'offered' : 'new';
+      const head = [Object.assign(document.createElement('div'), { textContent: o.title }), Object.assign(document.createElement('div'), { className: 'price', textContent: yen(o.amount) }),
+        Object.assign(document.createElement('div'), { className: 'muted', textContent: 'Buyer ' + o.payer + ' · delivery in ' + o.deliverInDays + ' days, review ' + o.reviewDays + ' days · fee ' + yen(o.fee) })];
+      if (o.paid) {
+        const deal = document.createElement('div');
+        row.replaceChildren(...head, Object.assign(document.createElement('div'), { className: 'muted', textContent: 'Paid (deal ' + o.dealId + ')' }), deal);
+        if (!views.has(o.orderId)) views.set(o.orderId, seller.mount(deal, { dealId: o.dealId, pollMs: 3000, deliveryHash }));
+      } else if (o.offer) {
+        row.replaceChildren(...head, Object.assign(document.createElement('div'), { className: 'muted', textContent: 'You agreed. Waiting for the buyer to pay (until ' + new Date(o.offer.offerDeadline * 1000).toLocaleString() + ').' }));
+      } else {
+        const b = Object.assign(document.createElement('button'), { textContent: 'Agree to the terms' });
+        b.dataset.sign = o.orderId;
+        b.addEventListener('click', async () => {
+          if (passkey) passkey.open(); // in the click itself, so the browser lets the window open
+          b.disabled = true;
+          $('msg').textContent = 'Confirm in your wallet…';
+          try {
+            const offer = await seller.signOffer({ payer: o.payer, terms: o, validDays: 7 });
+            await call('/seller/offer', { orderId: o.orderId, offerDeadline: offer.offerDeadline, offerSig: offer.offerSig });
+            $('msg').textContent = 'Agreed. The buyer can pay now.';
+            load();
+          } catch (e) {
+            $('msg').textContent = e.message;
+            b.disabled = false;
+          }
+        });
+        row.replaceChildren(...head, b);
+      }
+    }
+    if (!list.data.length) box.replaceChildren(Object.assign(document.createElement('p'), { className: 'muted', textContent: 'No orders yet.' }));
+  }
+  await load();
+  setInterval(load, 5000);
+})();
+</script>
+</body>
+</html>

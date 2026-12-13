@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<title>Installments template</title>
+</head>
+<body>
+<header>
+  <p><a href="/">Templates</a></p>
+  <h1>Installments</h1>
+  <p class="muted">One price in equal monthly parts. The buyer signs once; a missed part is not charged late, and the order shows it is behind.</p>
+</header>
+<main>
+  <section><h2>Item</h2><div id="items"></div></section>
+  <section id="sub-section" hidden><h2>Sign up</h2><div id="sub"></div><p id="state" class="muted"></p></section>
+  <section class="dev"><h2>Move time (local only)</h2><p class="row"><button class="secondary" data-skip="30">+30 days</button><button class="secondary" id="empty">Empty / refill the buyer</button></p></section>
+  <section class="dev"><h2>Local only</h2><table id="bal"></table><ul class="log" id="log"></ul></section>
+</main>
+<script src="/yenrail.js"></script>
+<script src="/dev.js"></script>
+<script>
+const payWith = () => (window.dev ? { provider: dev.wallet(0) } : { wallet: window.YENRAIL_WALLET_URL }); // local: test account 0; deployed: the passkey wallet (or a wallet app when it is unset)
+const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props || {}); e.append(...kids.filter((k) => k != null)); return e; };
+const post = async (url, data, headers) => {
+  const r = await fetch(url, { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, headers || {}), body: JSON.stringify(data) });
+  const j = await r.json();
+  if (!r.ok) throw new Error((j.error && j.error.message) || 'Failed');
+  return j;
+};
+const yen = (n) => Number(n).toLocaleString() + ' JPYC';
+(async function () {
+  const api = '/installments/api';
+  const items = await (await fetch(api + '/items')).json();
+  let current = null, button = null;
+  for (const it of items) document.getElementById('items').append(h('div', { className: 'item' }, h('div', { textContent: it.title + ' : ' + yen(it.total) }),
+    h('p', { className: 'row' }, ...it.splits.map((n) => h('button', { className: n === 1 ? '' : 'secondary', textContent: n === 1 ? 'Pay at once' : `${n} x ${yen(it.total / n)}`, onclick: async () => {
+      const r = await post(api + '/order', { item: it.id, parts: n });
+      current = r.subscription;
+      document.getElementById('sub-section').hidden = false;
+      button = Yenrail.subscribeButton('#sub', { endpoint: api, subscription: current, ...payWith(), onActive: refresh, onCancelled: refresh });
+    } })))));
+  document.querySelectorAll('[data-skip]').forEach((b) => (b.onclick = async () => { await dev.skip(Number(b.dataset.skip)); await new Promise((r) => setTimeout(r, 3500)); if (button) await button.reload(); refresh(); }));
+  document.getElementById('empty').onclick = async () => { await fetch('/dev/empty', { method: 'POST' }); refresh(); };
+  const cfg = await (await fetch('/config.json')).json();
+  async function refresh() {
+    if (!window.dev) return; // the balances below are local only
+    const a = await dev.accounts();
+    const rows = [['Buyer (test account 0)', await dev.balance(a[0])], ['Fee recipient', await dev.balance(cfg.feeRecipient)]];
+    if (current) {
+      const o = await (await fetch(api + '/order/' + current)).json();
+      document.getElementById('state').textContent = `${o.paid} of ${o.parts} parts paid${o.behind ? ', behind (a part was missed)' : ''}${o.done ? ', complete' : ''}`;
+    }
+    dev.show(document.getElementById('bal'), rows, document.getElementById('log'));
+  }
+  refresh();
+  setInterval(refresh, 4000);
+})();
+</script>
+</body>
+</html>

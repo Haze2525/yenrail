@@ -1,0 +1,7 @@
+Yenrail
+Copyright 2026 The Yenrail contributors
+
+This product includes software developed by OpenZeppelin (https://openzeppelin.com), MIT License.
+
+The register page embeds qrcode-generator by Kazuhiko Arase (https://github.com/kazuhikoarase/qrcode-generator),
+MIT License, installed as a dependency. QR Code is a registered trademark of DENSO WAVE INCORPORATED.

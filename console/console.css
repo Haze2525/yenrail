@@ -1,0 +1,50 @@
+/* The hosted console's pages (console/console.js), on top of the dashboard's styles (dashboard/index.html). */
+h3 { font-size: 13px; margin: 4px 0 0; color: var(--text2); }
+.stack { display: flex; flex-direction: column; gap: 10px; }
+.sep { border-top: 1px solid var(--line2); padding-top: 14px; margin-top: 4px; }
+.row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.row.tight { gap: 8px; align-items: center; flex-wrap: nowrap; }
+.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--text2); }
+.field .input, .field select { color: var(--text); font-size: 14px; }
+.grow { flex: 1 1 220px; min-width: 0; }
+.input.slim { width: auto; min-width: 96px; padding: 6px 10px; }
+select.input { appearance: auto; }
+.ok { color: var(--ok); font-weight: 600; margin: 6px 0 0; font-size: 13px; }
+.linkish.danger { color: var(--warn); }
+
+/* sign-in, invitation, first shop */
+.login .card.console-card { width: min(420px, 100%); }
+.console-card h2 { font-size: 14px; }
+.choices { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.choices legend { font-size: 12px; color: var(--text2); padding: 0; margin-bottom: 4px; }
+.choice { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; cursor: pointer; }
+.choice:has(input:checked) { border-color: var(--ink); }
+.choice input { margin: 4px 0 0; accent-color: var(--ink); }
+.choice > span { display: flex; flex-direction: column; }
+
+/* the account switcher in the side bar */
+.switch select { width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--text); font: inherit; font-weight: 600; }
+
+/* lists of keys, members, invitations, passkeys, the audit log */
+.rows { list-style: none; margin: 0; padding: 0; }
+.rows li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line2); }
+.rows li:first-child { border-top: 0; padding-top: 2px; }
+.rows li > div:first-child { display: flex; flex-direction: column; min-width: 0; }
+.rows li > div:first-child b { overflow-wrap: anywhere; }
+.rows .mono { overflow-wrap: anywhere; min-width: 0; }
+.tag { display: inline-block; font-size: 12px; font-weight: 600; padding: 1px 9px; border-radius: 6px; background: var(--mutebg); color: var(--mute); white-space: nowrap; }
+
+.made.secret { margin-top: 0; }
+.big-addr { font-size: 13px; color: var(--text); overflow-wrap: anywhere; margin: 0; }
+.big-addr .mono { color: var(--text); }
+.paybox { margin-top: 4px; }
+
+.banners { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.banners .banner { margin-bottom: 0; }
+.banner.info { background: var(--accentbg); color: var(--link); }
+
+@media (max-width: 880px) {
+  .switch { margin: 0 0 4px; }
+  .rows li { flex-wrap: wrap; }
+  .row.tight { flex-wrap: wrap; }
+}

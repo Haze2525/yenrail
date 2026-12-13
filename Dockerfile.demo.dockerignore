@@ -1,0 +1,19 @@
+# The demo image's own build context: the same as .dockerignore, with the demo page let in.
+.git
+.github
+.env
+.env.*
+node_modules
+artifacts
+cache
+coverage
+coverage.json
+reports
+test
+contracts
+examples
+templates
+data
+*.db
+*.db-*
+*.png

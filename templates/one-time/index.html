@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<title>One-time payment template</title>
+</head>
+<body>
+<header>
+  <p><a href="/">Templates</a></p>
+  <h1>One-time payment</h1>
+  <p class="muted">Pick a product. The server makes an invoice; the button asks the buyer's wallet for one signature.</p>
+</header>
+<main>
+  <section><h2>Products</h2><div class="grid" id="products"></div></section>
+  <section id="checkout" hidden><h2>Checkout</h2><div id="pay"></div></section>
+  <section class="dev"><h2>Local only</h2><table id="bal"></table></section>
+  <section><h2>The two lines</h2><pre>// server
+const checkout = createCheckout({ payeeKey: XPUB, rpcUrl, gasWallet, splitter, onPaid });
+app.use('/pay', checkout.handler);
+// page
+Yenrail.checkoutButton('#pay', { endpoint: '/pay', invoice, wallet: PASSKEY_WALLET_URL, onPaid });</pre></section>
+</main>
+<script src="/yenrail.js"></script>
+<script src="/dev.js"></script>
+<script>
+const payWith = () => (window.dev ? { provider: dev.wallet(0) } : { wallet: window.YENRAIL_WALLET_URL }); // local: test account 0; deployed: the passkey wallet (or a wallet app when it is unset)
+(async function () {
+  const api = '/one-time/api';
+  const products = await (await fetch(api + '/products')).json();
+  const cfg = await (await fetch('/config.json')).json();
+  const box = document.getElementById('products');
+  for (const p of products) {
+    const d = document.createElement('div');
+    d.className = 'item';
+    const b = document.createElement('button');
+    b.textContent = 'Buy';
+    b.addEventListener('click', async () => {
+      const { invoice } = await (await fetch(api + '/order', { method: 'POST', body: JSON.stringify({ product: p.id }) })).json();
+      document.getElementById('checkout').hidden = false;
+      // ...payWith() is the local test buyer. Deployed: leave provider out (wallet apps) and pass wallet: PASSKEY_WALLET_URL
+      Yenrail.checkoutButton('#pay', { endpoint: api, invoice, ...payWith(), onPaid: refresh });
+    });
+    d.append(Object.assign(document.createElement('div'), { textContent: p.title }), Object.assign(document.createElement('div'), { className: 'price', textContent: Number(p.price).toLocaleString() + ' JPYC' }), b);
+    box.append(d);
+  }
+  async function refresh() {
+    if (!window.dev) return; // the balances below are local only
+    const accts = await dev.accounts();
+    const rows = [['Buyer (test account 0)', await dev.balance(accts[0])], ['Fee recipient', await dev.balance(cfg.feeRecipient)]];
+    document.getElementById('bal').replaceChildren(...rows.map(([k, v]) => { const tr = document.createElement('tr'); tr.innerHTML = '<td></td><td></td>'; tr.cells[0].textContent = k; tr.cells[1].textContent = Number(v).toLocaleString() + ' JPYC'; return tr; }));
+  }
+  refresh();
+})();
+</script>
+</body>
+</html>

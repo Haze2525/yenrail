@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<meta name="referrer" content="no-referrer">
+<title>Wallet</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; color: #101828; background: #f6f7f9; }
+  #app { max-width: 440px; margin: 0 auto; padding: 16px 16px 40px; display: grid; gap: 12px; }
+  header { display: flex; align-items: center; gap: 8px; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 15px; margin: 0 0 6px; }
+  p { margin: 0; }
+  section { background: #fff; border: 1px solid #e4e7ec; border-radius: 12px; padding: 12px 14px; }
+  .card { background: #fff; border: 1px solid #e4e7ec; border-radius: 12px; padding: 14px 16px; display: grid; gap: 4px; }
+  .label { color: #667085; font-size: 13px; }
+  .balance { font-size: 28px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .addr { display: flex; align-items: center; gap: 8px; color: #475467; font: 13px ui-monospace, Consolas, monospace; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .stack { display: grid; gap: 8px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .note { color: #667085; font-size: 13.5px; }
+  .note.strong { color: #101828; font-weight: 600; }
+  .ok { color: #067647; font-weight: 700; }
+  .error { color: #b42318; font-size: 14px; margin-top: 6px; }
+  .request { font-weight: 700; background: #eef4ff; border: 1px solid #c7d7fe; border-radius: 10px; padding: 10px 12px; word-break: break-all; }
+  button, .button { font: inherit; font-weight: 600; border-radius: 10px; padding: 11px 16px; cursor: pointer; text-align: center; text-decoration: none; display: block; }
+  .primary { border: 1px solid #101828; background: #101828; color: #fff; }
+  .secondary { border: 1px solid #d0d5dd; background: #fff; color: #101828; }
+  .tile { border: 1px solid #e4e7ec; background: #fff; color: #101828; padding: 14px 8px; }
+  .link { border: 0; background: none; color: #1d4ed8; padding: 0; font-weight: 500; display: inline; }
+  .back { margin-right: 4px; }
+  button:disabled { opacity: .55; cursor: wait; }
+  label { display: grid; gap: 4px; font-size: 13.5px; color: #475467; }
+  input { font: inherit; padding: 10px 12px; border: 1px solid #d0d5dd; border-radius: 10px; background: #fff; color: #101828; }
+  code.full, code.key { display: block; font: 12.5px/1.5 ui-monospace, Consolas, monospace; background: #f2f4f7; border-radius: 8px; padding: 8px 10px; word-break: break-all; color: #101828; }
+  .list { list-style: none; margin: 0; padding: 0; display: grid; }
+  .list li { padding: 8px 0; border-top: 1px solid #f0f1f3; display: grid; gap: 2px; }
+  .list li:first-child { border-top: 0; }
+  .list li.in strong { color: #067647; }
+  .steps { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+  details.fallback summary { cursor: pointer; color: #475467; font-size: 13.5px; }
+  details.fallback { display: grid; gap: 8px; }
+  details.fallback[open] > *:not(summary) { margin-top: 8px; }
+  .spinner { width: 28px; height: 28px; border: 3px solid #e4e7ec; border-top-color: #101828; border-radius: 50%; animation: spin .8s linear infinite; margin: 24px auto; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<main id="app"><div class="spinner"></div></main>
+<script src="./ethers.umd.min.js"></script>
+<script src="./core.js"></script>
+<script src="./app.js"></script>
+</body>
+</html>

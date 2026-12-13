@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<title>Any coin template</title>
+</head>
+<body>
+<header>
+  <p><a href="/">Templates</a></p>
+  <h1>Priced in yen, paid in any coin</h1>
+  <p class="muted">The price is in yen. The buyer pays in the coin they hold: the chain's own coin, a token, or JPYC. The amounts hold for ten minutes. No coin's issuer can stop the shop; a coin that is not yen moves in value after you receive it.</p>
+</header>
+<main>
+  <section><h2>Shop</h2><div id="products" class="row" style="flex-wrap:wrap"></div><div id="pay"></div></section>
+  <section><h2>The two lines</h2><pre style="overflow:auto">const { invoice } = await post('/any-coin/api/order', { product });
+Yenrail.coinButton('#pay', { endpoint: '/any-coin/api', invoice, onPaid });</pre></section>
+  <section class="dev"><h2>Local only</h2><ul class="log" id="log"></ul></section>
+</main>
+<script src="/yenrail.js"></script>
+<script src="/dev.js"></script>
+<script>
+const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props || {}); e.append(...kids.filter((k) => k != null)); return e; };
+const post = async (url, data) => {
+  const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(data) });
+  const j = await r.json();
+  if (!r.ok) throw new Error((j.error && j.error.message) || 'Failed');
+  return j;
+};
+(async function () {
+  const api = '/any-coin/api';
+  const refresh = async () => { if (window.dev) document.getElementById('log').replaceChildren(...(await (await fetch('/dev/events')).json()).map((e) => h('li', { textContent: e }))); };
+  for (const p of await (await fetch(api + '/products')).json()) {
+    document.getElementById('products').append(h('button', { textContent: `${p.name}: ${p.yen.toLocaleString()} yen`, onclick: async () => {
+      const { invoice } = await post(api + '/order', { product: p.id });
+      // local: test account 0 is the wallet. Deployed: leave provider out and the buyer's wallet app is used
+      Yenrail.coinButton('#pay', Object.assign({ endpoint: api, invoice, pollMs: 300, onPaid: refresh }, window.dev ? { provider: dev.wallet(0) } : {}));
+    } }));
+  }
+  refresh();
+})();
+</script>
+</body>
+</html>

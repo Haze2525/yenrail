@@ -1,0 +1,19 @@
+{% extends 'default_frame.twig' %}
+
+{% set body_class = 'cart_page' %}
+
+{% block stylesheet %}
+<meta http-equiv="refresh" content="5">
+{% endblock %}
+
+{% block main %}
+<div class="ec-role">
+    <div class="ec-pageHeader">
+        <h1>お支払いを確かめています</h1>
+    </div>
+</div>
+<div class="ec-role">
+    <p>ご注文番号 {{ Order.orderNo }} のお支払いを、まだ確かめられていません。確かめられると、このページは自動で注文完了に変わります。</p>
+    <p><a href="{{ url('yenrail_jpyc_pay') }}">お支払いの画面に戻る</a></p>
+</div>
+{% endblock %}

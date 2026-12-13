@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<title>Subscription template</title>
+</head>
+<body>
+<header>
+  <p><a href="/">Templates</a></p>
+  <h1>Subscription</h1>
+  <p class="muted">The buyer signs twice in one go (a spending limit for the Subscriptions contract, and the plan). The first period is paid at once; the server collects each later period when it opens.</p>
+</header>
+<main>
+  <section><h2>Plans</h2><div class="grid" id="plans"></div></section>
+  <section id="sub-section" hidden><h2>Your subscription</h2><div id="sub"></div></section>
+  <section class="dev"><h2>Local only</h2>
+    <div class="row"><button class="secondary" data-skip="7">+7 days</button><button class="secondary" data-skip="30">+30 days</button><button class="secondary" id="empty">Empty or refill the buyer's wallet</button></div>
+    <table id="bal"></table>
+    <ul class="log" id="log"></ul>
+  </section>
+  <section><h2>The two lines</h2><pre>// server
+const subs = createSubscriptions({ contract: SUBSCRIPTIONS, payeeKey: XPUB, rpcUrl, gasWallet, onEvent });
+app.use('/subs', subs.handler); subs.watch();
+// page
+Yenrail.subscribeButton('#sub', { endpoint: '/subs', subscription, wallet: PASSKEY_WALLET_URL });</pre></section>
+</main>
+<script src="/yenrail.js"></script>
+<script src="/dev.js"></script>
+<script>
+const payWith = () => (window.dev ? { provider: dev.wallet(0) } : { wallet: window.YENRAIL_WALLET_URL }); // local: test account 0; deployed: the passkey wallet (or a wallet app when it is unset)
+(async function () {
+  const api = '/subscription/api';
+  const plans = await (await fetch(api + '/plans')).json();
+  const cfg = await (await fetch('/config.json')).json();
+  let button = null;
+  let current = null;
+  for (const p of plans) {
+    const d = document.createElement('div');
+    d.className = 'item';
+    const b = document.createElement('button');
+    b.textContent = 'Choose';
+    b.addEventListener('click', async () => {
+      const { subscription } = await (await fetch(api + '/subscribe', { method: 'POST', body: JSON.stringify({ plan: p.id }) })).json();
+      current = subscription;
+      document.getElementById('sub-section').hidden = false;
+      // ...payWith() is the local test buyer. Deployed: leave it out and pass wallet: PASSKEY_WALLET_URL
+      button = Yenrail.subscribeButton('#sub', { endpoint: api, subscription, ...payWith(), onActive: refresh, onCancelled: refresh });
+    });
+    const every = p.interval === 'month' ? 'per 30 days' : 'per week';
+    d.append(Object.assign(document.createElement('div'), { textContent: p.title }), Object.assign(document.createElement('div'), { className: 'price', textContent: Number(p.amount).toLocaleString() + ' JPYC ' + every }), b);
+    document.getElementById('plans').append(d);
+  }
+  document.querySelectorAll('[data-skip]').forEach((b) => b.addEventListener('click', async () => {
+    await dev.skip(Number(b.dataset.skip));
+    await new Promise((r) => setTimeout(r, 3500)); // the server's watch() runs every 3 s
+    if (button) await button.reload();
+    refresh();
+  }));
+  document.getElementById('empty').addEventListener('click', async () => {
+    await fetch('/dev/empty', { method: 'POST' });
+    refresh();
+  });
+  async function refresh() {
+    if (!window.dev) return; // the balances below are local only
+    const accts = await dev.accounts();
+    const rows = [['Buyer (test account 0)', await dev.balance(accts[0])], ['Fee recipient', await dev.balance(cfg.feeRecipient)]];
+    if (current) {
+      const s = await (await fetch(api + '/subscription/' + current)).json();
+      rows.push(['This subscription\'s address', await dev.balance(s.payee)]);
+      rows.push(['Status', s.status + ': ' + s.collected + ' paid, ' + s.missed + ' missed']);
+    }
+    document.getElementById('bal').replaceChildren(...rows.map(([k, v]) => { const tr = document.createElement('tr'); tr.innerHTML = '<td></td><td></td>'; tr.cells[0].textContent = k; tr.cells[1].textContent = /^[0-9.]+$/.test(v) ? Number(v).toLocaleString() + ' JPYC' : v; return tr; }));
+    const events = await (await fetch('/dev/events')).json();
+    document.getElementById('log').replaceChildren(...events.map((e) => Object.assign(document.createElement('li'), { textContent: e })));
+  }
+  refresh();
+  setInterval(refresh, 4000);
+})();
+</script>
+</body>
+</html>

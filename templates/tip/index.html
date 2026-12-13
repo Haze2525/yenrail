@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<title>Pay what you want template</title>
+</head>
+<body>
+<header>
+  <p><a href="/">Templates</a></p>
+  <h1>Pay what you want</h1>
+  <p class="muted">Tips and donations. The buyer picks the amount within your limits; no name or message is kept.</p>
+</header>
+<main>
+  <section><h2>Support</h2><p class="row" id="suggest"></p><p class="row"><input id="amount" type="number" inputmode="numeric" style="font:inherit;padding:6px;width:140px"> JPYC <button id="go">Send</button></p><p class="muted" id="limits"></p><div id="pay"></div></section>
+  <section class="dev"><h2>Local only</h2><table id="bal"></table><ul class="log" id="log"></ul></section>
+</main>
+<script src="/yenrail.js"></script>
+<script src="/dev.js"></script>
+<script>
+const payWith = () => (window.dev ? { provider: dev.wallet(0) } : { wallet: window.YENRAIL_WALLET_URL }); // local: test account 0; deployed: the passkey wallet (or a wallet app when it is unset)
+const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props || {}); e.append(...kids.filter((k) => k != null)); return e; };
+const post = async (url, data, headers) => {
+  const r = await fetch(url, { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, headers || {}), body: JSON.stringify(data) });
+  const j = await r.json();
+  if (!r.ok) throw new Error((j.error && j.error.message) || 'Failed');
+  return j;
+};
+const yen = (n) => Number(n).toLocaleString() + ' JPYC';
+(async function () {
+  const api = '/tip/api';
+  const lim = await (await fetch(api + '/limits')).json();
+  const input = document.getElementById('amount');
+  input.min = lim.min; input.max = lim.max; input.value = lim.suggested[1];
+  document.getElementById('limits').textContent = `From ${yen(lim.min)} to ${yen(lim.max)}.`;
+  for (const s of lim.suggested) document.getElementById('suggest').append(h('button', { className: 'secondary', textContent: yen(s), onclick: () => (input.value = s) }));
+  document.getElementById('go').onclick = async () => {
+    try {
+      const { invoice } = await post(api + '/order', { amount: Number(input.value) });
+      Yenrail.checkoutButton('#pay', { endpoint: api, invoice, ...payWith(), onPaid: refresh });
+    } catch (e) { document.getElementById('pay').textContent = e.message; }
+  };
+  const cfg = await (await fetch('/config.json')).json();
+  async function refresh() { if (!window.dev) return; const a = await dev.accounts(); dev.show(document.getElementById('bal'), [['Buyer (test account 0)', await dev.balance(a[0])], ['Fee recipient', await dev.balance(cfg.feeRecipient)]], document.getElementById('log')); }
+  refresh();
+})();
+</script>
+</body>
+</html>

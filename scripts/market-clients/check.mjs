@@ -1,0 +1,23 @@
+// The same scenario as the other check.* files, for examples/market/node.
+import { YenrailMarket } from "../../examples/market/node/yenrail-market.mjs";
+const E = process.env;
+const assert = (c, what) => { if (!c) { console.error("FAILED: " + what); process.exit(1); } };
+const m = new YenrailMarket(E.BASE, E.KEY);
+const code = async (p) => { try { await p; return "none"; } catch (e) { return e.code + "/" + e.status; } };
+assert((await m.session(E.PAYER)).token.length > 20, "session");
+assert((await m.user(E.PAYER)).wallet, "user wallet");
+const terms = { orderId: E.ORDER, payerId: E.PAYER, payeeId: E.PAYEE, amount: "1200" };
+const d = await m.createDeal(terms);
+assert(d.status === "awaiting_offer" && d.amount === "1200.0", "create " + JSON.stringify(d));
+assert((await m.createDeal(terms)).id === d.id, "retry gets the same deal");
+assert((await code(m.createDeal({ ...terms, amount: "1300" }))) === "order_exists/409", "other terms refused");
+assert((await m.dealByOrder(E.ORDER)).id === d.id, "by order");
+assert((await code(m.deal("md_nope"))) === "not_found/404", "not found");
+assert((await m.cancelDeal(d.id)).status === "cancelled", "cancel");
+assert(typeof (await m.events({ limit: 5 })) === "object", "events");
+assert((await code(new YenrailMarket(E.BASE, "wrong-key-0123456789").deal(d.id))).endsWith("/401"), "wrong key");
+assert(YenrailMarket.verifyWebhook(E.BODY, E.HEADER, E.SECRET), "webhook");
+assert(YenrailMarket.verifyWebhook(Buffer.from(E.BODY), E.HEADER, ["new-0123456789abcdef", E.SECRET]), "webhook, two secrets");
+assert(!YenrailMarket.verifyWebhook(E.BODY + " ", E.HEADER, E.SECRET) && !YenrailMarket.verifyWebhook(E.BODY, E.HEADER, "other-0123456789abcdef"), "forged");
+assert(!YenrailMarket.verifyWebhook(E.BODY, E.OLD_HEADER, E.SECRET), "stale");
+console.log("node client ok " + process.version);

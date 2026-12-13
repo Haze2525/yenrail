@@ -1,0 +1,9 @@
+{
+  "name": "ec-cube/yenrailjpyc",
+  "version": "0.1.0",
+  "description": "JPYC payments through your own yenrail checkout server",
+  "type": "eccube-plugin",
+  "license": "MIT",
+  "require": { "ec-cube/plugin-installer": "^2.0" },
+  "extra": { "code": "YenrailJpyc" }
+}

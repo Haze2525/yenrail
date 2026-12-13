@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+<title>Invoice template</title>
+</head>
+<body>
+<header>
+  <p><a href="/">Templates</a></p>
+  <h1>Invoice</h1>
+  <p class="muted">For work already agreed. The seller makes an invoice with a due date and sends the link; the client pays it from any wallet.</p>
+</header>
+<main>
+  <section id="make"><h2>Seller: make an invoice</h2>
+    <p class="row"><input id="item" placeholder="Item (e.g. Narration, 3 minutes)" style="font:inherit;padding:6px;flex:1"><input id="amount" type="number" placeholder="Amount" style="font:inherit;padding:6px;width:120px"> JPYC</p>
+    <p class="row"><input id="ref" placeholder="Your reference (no names or emails)" style="font:inherit;padding:6px;flex:1">Due in <input id="due" type="number" value="14" style="font:inherit;padding:6px;width:70px"> days <button id="mk">Make</button></p>
+    <p id="link"></p></section>
+  <section id="client" hidden><h2>Client: pay</h2><table id="inv"></table><div id="pay"></div></section>
+  <section class="dev"><h2>Local only</h2><table id="bal"></table><ul class="log" id="log"></ul></section>
+</main>
+<script src="/yenrail.js"></script>
+<script src="/dev.js"></script>
+<script>
+const payWith = () => (window.dev ? { provider: dev.wallet(0) } : { wallet: window.YENRAIL_WALLET_URL }); // local: test account 0; deployed: the passkey wallet (or a wallet app when it is unset)
+const h = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props || {}); e.append(...kids.filter((k) => k != null)); return e; };
+const post = async (url, data, headers) => {
+  const r = await fetch(url, { method: 'POST', headers: Object.assign({ 'content-type': 'application/json' }, headers || {}), body: JSON.stringify(data) });
+  const j = await r.json();
+  if (!r.ok) throw new Error((j.error && j.error.message) || 'Failed');
+  return j;
+};
+const yen = (n) => Number(n).toLocaleString() + ' JPYC';
+(async function () {
+  const api = '/invoice/api';
+  const show = async (id) => {
+    const v = await (await fetch(api + '/invoice/' + id)).json();
+    document.getElementById('client').hidden = false;
+    document.getElementById('inv').replaceChildren(
+      h('tr', {}, h('td', { textContent: 'Item' }), h('td', { textContent: v.memo || '' })),
+      h('tr', {}, h('td', { textContent: 'Amount' }), h('td', { textContent: yen(v.amount) })),
+      h('tr', {}, h('td', { textContent: 'Due' }), h('td', { textContent: new Date(v.expiresAt).toLocaleDateString() })),
+      h('tr', {}, h('td', { textContent: 'Status' }), h('td', { textContent: v.status })));
+    if (v.status !== 'paid') Yenrail.checkoutButton('#pay', { endpoint: api, invoice: id, ...payWith(), onPaid: () => { show(id); refresh(); } });
+  };
+  document.getElementById('mk').onclick = async () => {
+    try {
+      const r = await post(api + '/invoices', { amount: Number(document.getElementById('amount').value), item: document.getElementById('item').value, reference: document.getElementById('ref').value, dueDays: Number(document.getElementById('due').value) });
+      const url = location.origin + r.url;
+      document.getElementById('link').replaceChildren('Send this link: ', h('a', { href: r.url, textContent: url }));
+      location.hash = r.invoice;
+    } catch (e) { document.getElementById('link').textContent = e.message; }
+  };
+  window.addEventListener('hashchange', () => location.hash.length > 1 && show(location.hash.slice(1)));
+  if (location.hash.length > 1) show(location.hash.slice(1));
+  const cfg = await (await fetch('/config.json')).json();
+  async function refresh() { if (!window.dev) return; const a = await dev.accounts(); dev.show(document.getElementById('bal'), [['Client (test account 0)', await dev.balance(a[0])], ['Fee recipient', await dev.balance(cfg.feeRecipient)]], document.getElementById('log')); }
+  refresh();
+})();
+</script>
+</body>
+</html>

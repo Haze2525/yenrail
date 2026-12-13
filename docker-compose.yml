@@ -1,0 +1,54 @@
+# The checkout server with PostgreSQL: two servers, one writes and the other stands by and takes over.
+#   cp .env.example .env   (fill in RPC_URL, GAS_WALLET_KEY, API_KEY, PAYEE_XPUB, PAY_ORIGINS)
+#   docker compose up --build
+# Put a TLS proxy (your load balancer, nginx, Caddy) in front of ports 8787 and 8788.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: yenrail
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: yenrail
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U yenrail"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  pay:
+    build: .
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      STORE: postgres://yenrail:${POSTGRES_PASSWORD}@db:5432/yenrail
+    ports:
+      - "127.0.0.1:8787:8787"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+  # the standby: it answers /healthz, waits for the lock, and serves once the first stops
+  pay-standby:
+    build: .
+    env_file: .env
+    environment:
+      HOST: 0.0.0.0
+      STORE: postgres://yenrail:${POSTGRES_PASSWORD}@db:5432/yenrail
+    ports:
+      - "127.0.0.1:8788:8787"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+
+volumes:
+  db:
