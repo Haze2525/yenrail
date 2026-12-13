@@ -61,9 +61,16 @@ describe("Servers: on Polygon a shop pays the project 1 JPYC by default", functi
     await token.mint(buyer.address, E(10000));
     // the deterministic deployment proxy, then both contracts through it, as on the real chain
     await network.provider.send("hardhat_setCode", [PROXY, PROXY_CODE]);
-    for (const name of ["PaySplitter", "Subscriptions"]) {
+    // The address depends on the exact bytecode, and the bytecode's metadata on the source bytes (line endings
+    // included): a checkout that compiles to other bytes lands elsewhere. Put the code at the deployed addresses
+    // then, with the one storage slot a constructor sets (the reentrancy flag: slot 3 in Subscriptions, after EIP712's two fallback strings and the states), so the servers find it where they look.
+    for (const [name, target, flagSlot] of [["PaySplitter", PROJECT_FEE.splitter, 0], ["Subscriptions", PROJECT_FEE.subscriptions, 3]]) {
       const code = (await ethers.getContractFactory(name)).bytecode;
       await (await gas.sendTransaction({ to: PROXY, data: ethers.concat([ethers.ZeroHash, code]) })).wait();
+      if ((await ethers.provider.getCode(target)) !== "0x") continue;
+      const landed = ethers.getCreate2Address(PROXY, ethers.ZeroHash, ethers.keccak256(code));
+      await network.provider.send("hardhat_setCode", [target, await ethers.provider.getCode(landed)]);
+      await network.provider.send("hardhat_setStorageAt", [target, ethers.toBeHex(flagSlot, 32), ethers.toBeHex(1, 32)]);
     }
     expect(await ethers.provider.getCode(PROJECT_FEE.splitter)).to.not.equal("0x");
     expect(await ethers.provider.getCode(PROJECT_FEE.subscriptions)).to.not.equal("0x");

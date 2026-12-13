@@ -2,7 +2,7 @@
 
 日本円のステーブルコイン JPYC で支払いを受け取るための OSS です。物やサービスを売る場所なら、ネットでも店頭でも、ほとんど何にでも付けられます。ページに数行を足すか、プラグインを入れるだけです。
 
-> 今は試験網（Polygon Amoy）向けです。不具合や改善の提案は [Issue](https://github.com/Haze2525/yenrail/issues) へお願いします。
+> 本番の Polygon で動きます。試験網の Amoy でも試せます。不具合や改善の提案は [Issue](https://github.com/Haze2525/yenrail/issues) へお願いします。
 
 ![レジの画面。お店が金額を打つと QR コードが出て、お客さんがスマホで払うと「受け取りました」に変わる](docs/img/register.gif)
 

@@ -2,7 +2,7 @@
 
 Open-source software for taking payments in JPYC, the Japanese yen stablecoin. Anywhere you sell goods or services, online or at a counter, it fits: a few lines on your page, or a plugin.
 
-> Built for the Polygon Amoy testnet for now. Bugs and ideas go to [Issues](https://github.com/Haze2525/yenrail/issues).
+> Runs on Polygon mainnet, and on the Amoy testnet for trying it out. Bugs and ideas go to [Issues](https://github.com/Haze2525/yenrail/issues).
 
 ![The register: the shop types an amount, a QR code appears, the customer pays on a phone, the screen turns to "received"](docs/img/register.gif)
 

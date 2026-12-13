@@ -2,7 +2,7 @@
 
 Non-custodial escrow payments for stablecoins. A buyer pays into a contract, the seller delivers, and the money goes to the seller when the buyer confirms or the review period runs out. The platform that embeds it never holds the money and has no power to move it.
 
-> **Status: built for the Polygon Amoy testnet.** Bugs and ideas: issues.
+> **Status: runs on Polygon mainnet (the shared contracts are deployed) and on the Amoy testnet.** Bugs and ideas: issues.
 
 日本語で、プログラムを書かない人向けの説明: [docs/WHAT-IS.ja.md](WHAT-IS.ja.md)
 > The servers refuse to start on a mainnet (`CHAIN_ID` other than 80002 Amoy or 31337 local) unless you set `ALLOW_MAINNET=1`. Try it on Amoy; report what you find ([SECURITY.md](../SECURITY.md) for anything that could lose funds).
