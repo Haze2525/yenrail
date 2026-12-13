@@ -96,7 +96,7 @@ npm run demo:shop
 | 起動時に出る `dashboard:` の URL | 管理画面。売上・返金・CSV |
 | 起動時に出る `register:` の URL | レジ |
 
-Node 20 以上が要ります。
+Node 22 以上が要ります。
 
 ## サイトに付ける
 

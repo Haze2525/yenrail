@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        node: [20, 22]
+        node: [22, 24]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -112,4 +112,5 @@ jobs:
       - run: npm ci
       - uses: crytic/slither-action@v0.4.0
         with:
-          slither-args: --filter-paths "node_modules|contracts/test" --exclude-informational --exclude-optimization --fail-medium
+          fail-on: medium
+          slither-args: --filter-paths "node_modules|contracts/test" --exclude-informational --exclude-optimization

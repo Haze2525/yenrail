@@ -96,7 +96,7 @@ A ledger and a test token that live on your machine start a sample shop, a walle
 | the `dashboard:` address printed at start | the dashboard: sales, refunds, CSV |
 | the `register:` address printed at start | the register |
 
-Node 20 or later.
+Node 22 or later.
 
 ## Add it to a site
 
