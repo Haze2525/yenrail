@@ -127,6 +127,42 @@ Node を使っていないサイトは、`npx yenrail serve` で支払いのサ�
 
 ![お店の管理画面。残高、売上のグラフ、支払いの件数、顧客の数](docs/img/dashboard.png)
 
+## 自分のサーバーで決済が動くかを確かめる
+
+試験網で動かしている自分の支払いサーバーに対して、本物の支払いを 1 回通し、各段階の合否を出します。
+
+```
+npx -y -p ethers -p github:Haze2525/yenrail yenrail check \
+  --api https://staging.example.com/pay --key-file api-key.txt --buyer-key-file buyer-key.txt \
+  --phrase phrase.txt
+```
+
+確かめる項目は次のとおりです。
+
+- サーバーの応答・台帳の読み取り・ガス代の残高・保存先
+- 請求の作成と、同じ注文を 2 回送った時に 1 件になるか
+- 買う人の署名 1 回で支払いが済むか
+- お店に代金、手数料の宛先に手数料が届き、買う人のガス代が 0 か
+- 領収書が出るか
+- 自分のサイトに Webhook が届くか
+- 帳簿とチェーンが合っているか
+- 返金が届くか（`--phrase` を渡した時）
+
+止まった所では、理由を 1 行で出します。試験用の買い手の財布には、[JPYC の配布所](https://faucet.jpyc.co.jp/)で受け取った試験用 JPYC を入れておきます。本番の網のサーバーには動きません。
+
+コードを変えるたびに CI で確かめるなら、GitHub Actions に次の 1 ステップを足します。`--json` を付けると結果を JSON で出します。
+
+```yaml
+- name: 決済の確かめ（Polygon Amoy）
+  run: |
+    printf '%s' "$API_KEY" > api-key.txt
+    printf '%s' "$BUYER_KEY" > buyer-key.txt
+    npx -y -p ethers -p github:Haze2525/yenrail yenrail check --api https://staging.example.com/pay --key-file api-key.txt --buyer-key-file buyer-key.txt
+  env:
+    API_KEY: ${{ secrets.YENRAIL_API_KEY }}
+    BUYER_KEY: ${{ secrets.YENRAIL_TEST_BUYER_KEY }}
+```
+
 ## 手数料
 
 - 一回払い・預かり払い: 1 回 1 JPYC（Polygon の本番だけ）。お店や受ける人の受け取りから引かれ、買う人の支払いは増えません

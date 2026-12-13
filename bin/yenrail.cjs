@@ -7,6 +7,7 @@
 //   sweep            move what the per-order addresses hold to one address (scripts/sweep.cjs)
 //   refund           sign and send a refund with the key of the address that was paid (scripts/refund.cjs)
 //   redeem           sign the transfer a JPYC EX redemption booking asks for, back to yen (scripts/redeem.cjs)
+//   check            pay a running checkout server on a test network and check every step (scripts/check.cjs)
 //   openapi          print the API description (docs/openapi.json)
 "use strict";
 const path = require("node:path");
@@ -19,6 +20,7 @@ const commands = {
   sweep: "scripts/sweep.cjs",
   refund: "scripts/refund.cjs",
   redeem: "scripts/redeem.cjs",
+  check: "scripts/check.cjs",
 };
 const [cmd, ...rest] = process.argv.slice(2);
 if (cmd === "openapi") {
@@ -26,7 +28,7 @@ if (cmd === "openapi") {
 } else if (cmd === "--version" || cmd === "-v") {
   console.log(require(path.join(root, "package.json")).version);
 } else if (!commands[cmd]) {
-  console.log("Usage: yenrail <serve | market | init | receiving-key | sweep | refund | redeem | openapi> [options]\n\n  serve          run the checkout server from .env (see .env.example)\n  market         run the marketplace server (escrow between your users) from .env\n  init           make a shop from a template: yenrail init --list\n  receiving-key  print your xpub (an address per order)\n  sweep          gather the per-order addresses into one\n  refund         sign and send a refund\n  redeem         send JPYC to JPYC EX for yen (book it there first)\n  openapi        print docs/openapi.json");
+  console.log("Usage: yenrail <serve | market | init | receiving-key | sweep | refund | redeem | check | openapi> [options]\n\n  serve          run the checkout server from .env (see .env.example)\n  market         run the marketplace server (escrow between your users) from .env\n  init           make a shop from a template: yenrail init --list\n  receiving-key  print your xpub (an address per order)\n  sweep          gather the per-order addresses into one\n  refund         sign and send a refund\n  redeem         send JPYC to JPYC EX for yen (book it there first)\n  check          pay your running server on a test network and check every step\n  openapi        print docs/openapi.json");
   process.exit(cmd ? 1 : 0);
 } else {
   const file = path.join(root, commands[cmd]);
@@ -66,6 +68,17 @@ if (cmd === "openapi") {
         process.exit(1);
       });
   } else {
-    require(file);
+    // A script that runs only as the main module (init, refund, redeem, check) exports main(argv): call it here.
+    // The others (receiving-key, sweep) run when they are loaded.
+    const m = require(file);
+    if (m && typeof m.main === "function") {
+      Promise.resolve(m.main(rest)).then(
+        (r) => process.exit(cmd === "check" && !(r && r.ok) ? 1 : 0),
+        (e) => {
+          console.error(e && e.message ? e.message : e);
+          process.exit(1);
+        },
+      );
+    }
   }
 }

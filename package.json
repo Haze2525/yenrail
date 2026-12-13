@@ -134,6 +134,7 @@
     "bin",
     "scripts/refund.cjs",
     "scripts/redeem.cjs",
+    "scripts/check.cjs",
     "scripts/build-openapi.cjs",
     ".env.example",
     "Dockerfile",

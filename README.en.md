@@ -127,6 +127,42 @@ The back office is there too: refunds, receipts with the fields Japan's invoice 
 
 ![The shop's dashboard: balance, a chart of sales, payments, customers](docs/img/dashboard.png)
 
+## Check that payments work on your server
+
+Point it at your own payment server running on a testnet. It makes one real payment and reports each step.
+
+```
+npx -y -p ethers -p github:Haze2525/yenrail yenrail check \
+  --api https://staging.example.com/pay --key-file api-key.txt --buyer-key-file buyer-key.txt \
+  --phrase phrase.txt
+```
+
+What it checks:
+
+- the server answers, reads the chain, has gas, and its store works
+- an invoice can be made, and a retried request makes no second one
+- one signature from the buyer pays it
+- the shop gets the amount less the fee, the fee reaches its recipient, and the buyer pays no gas
+- a receipt comes out
+- your site receives the webhook
+- the books match the chain
+- a refund arrives (with `--phrase`)
+
+Where it stops, it says why in one line. Put testnet JPYC from the [JPYC faucet](https://faucet.jpyc.co.jp/) in the test buyer's wallet. It does not run against a mainnet server.
+
+To check on every change, add one step to GitHub Actions. `--json` prints the result as JSON.
+
+```yaml
+- name: Payments work (Polygon Amoy)
+  run: |
+    printf '%s' "$API_KEY" > api-key.txt
+    printf '%s' "$BUYER_KEY" > buyer-key.txt
+    npx -y -p ethers -p github:Haze2525/yenrail yenrail check --api https://staging.example.com/pay --key-file api-key.txt --buyer-key-file buyer-key.txt
+  env:
+    API_KEY: ${{ secrets.YENRAIL_API_KEY }}
+    BUYER_KEY: ${{ secrets.YENRAIL_TEST_BUYER_KEY }}
+```
+
 ## Fees
 
 - One-time payments and escrow: 1 JPYC each (Polygon mainnet only), out of what the shop or provider receives. The buyer pays nothing extra

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `npx yenrail check`: point it at a running checkout server on a testnet and it makes one real payment, then reports each step: health, an idempotent invoice, one signature paying it, the balances on chain (the buyer pays no gas), the receipt, the webhook deliveries, the books against the chain, and a refund with `--phrase`. `--json` for CI. It refuses any chain but a test network before making anything. Ran on Polygon Amoy with every step passing.
+- The command line ran nothing for `init`, `refund` and `redeem` (they start only as the main module); `bin/yenrail.cjs` now calls their `main`.
+
 - **The project's fee is not returned.** ServiceEscrow now credits `projectFee` in full on every funded deal however it closes (release, split, refund, cancellation, missed deadline), like a card processor's fee that stays when a payment is refunded. The payee's part of the deal's fee pays it first, so what the payee receives is unchanged; what that does not cover comes out of what returns to the payer (all of it on a full refund). `Closed.fee` is everything the deal paid in fees. The site's own fee stays proportional to what the payee receives. The wallet tells the payer before they sign. An escrow deployed before this change keeps its old rule: deploy again.
 - **Security (third pass, docs/REVIEW-2026-12.md).** The marketplace server took a deal on the contract as a site's deal on its reference alone: 1 token sent with a deal's reference showed it as funded. It now compares the payer, payee, amount, fee and fee recipient, and checks that the offer it had signed is the one used. The pay relay limits cancellations per day in all and per client (`cancelsPerDayTotal`). The subscription server takes up a plan begun, or a period collected, by someone else instead of reporting a failure or a missed period.
 - The shop checkout ran end to end on Polygon Amoy with the official testnet JPYC (`reports/run-testnet-shop.md`).
