@@ -253,7 +253,7 @@ describe("Shop checkout (no fee, no escrow)", () => {
     });
 
     it("the project fee applies to JPYC on Polygon only; a shop can set its own or none", async () => {
-      expect(PROJECT_FEE).to.deep.equal({ symbol: "JPYC", amount: "5", recipient: "0xA20Ec6b08405c94c2Cd4A7846094d6e589971F8f", chains: [137], splitter: "0xe49916034ffe87Ad2F38CC651538297A2b91ED78", subscriptions: "0xE7202B97A214D82E5579272956fB80966B8E9CEc", gasStation: null });
+      expect(PROJECT_FEE).to.deep.equal({ symbol: "JPYC", amount: "5", recipient: "0xA20Ec6b08405c94c2Cd4A7846094d6e589971F8f", chains: [137], splitter: "0xe49916034ffe87Ad2F38CC651538297A2b91ED78", subscriptions: "0xE7202B97A214D82E5579272956fB80966B8E9CEc", gasStation: "https://129-203-133-221.sslip.io" });
       // a test chain: a splitter alone takes no fee, and the payment is the token's own transfer
       const none = shopCheckout({ splitter: splitter.target });
       expect(none.publicView(await none.createInvoice({ amount: "100" }))).to.include({ splitter: null, fee: null });

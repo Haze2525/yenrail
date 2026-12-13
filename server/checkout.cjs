@@ -48,7 +48,7 @@ const SPLITTER_ABI = [
 // same address on every chain they are deployed to (scripts/deploy-mainnet.cjs). A shop that names no splitter on
 // Polygon gets this one; `splitter: null` turns it off, and a fee of the shop's own replaces the project's.
 const JPYC_POLYGON = "0xE7C3D8C9a439feDe00D2600032D5dB0Be71C3c29";
-const PROJECT_FEE = { symbol: "JPYC", amount: "5", recipient: "0xA20Ec6b08405c94c2Cd4A7846094d6e589971F8f", chains: [137], splitter: "0xe49916034ffe87Ad2F38CC651538297A2b91ED78", subscriptions: "0xE7202B97A214D82E5579272956fB80966B8E9CEc", gasStation: null }; // gasStation: the URL of the project's gas station, once it runs
+const PROJECT_FEE = { symbol: "JPYC", amount: "5", recipient: "0xA20Ec6b08405c94c2Cd4A7846094d6e589971F8f", chains: [137], splitter: "0xe49916034ffe87Ad2F38CC651538297A2b91ED78", subscriptions: "0xE7202B97A214D82E5579272956fB80966B8E9CEc", gasStation: "https://129-203-133-221.sslip.io" }; // gasStation: the project's gas station (server/gas-station.cjs)
 /** True for JPYC on a chain where the project takes its fee. */
 const projectChain = (chainId, token) => PROJECT_FEE.chains.includes(Number(chainId)) && String(token || "").toLowerCase() === JPYC_POLYGON.toLowerCase();
 const VERSION = require("../package.json").version;
