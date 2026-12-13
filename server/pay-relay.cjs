@@ -82,7 +82,7 @@ function createPayRelay(o) {
   for (const t of list) {
     if (!ethers.isAddress(t.address || "")) throw new PayRelayError("bad_config", "Malformed token address");
     const decimals = Number(t.decimals ?? 18);
-    const minFee = String(t.minFee ?? "1");
+    const minFee = String(t.minFee ?? (o.payees != null ? PROJECT_FEE.amount : "1")); // a shop's own relay: the project's fee
     const minFeeRaw = ethers.parseUnits(minFee, decimals);
     if (minFeeRaw <= 0n) throw new PayRelayError("bad_config", "The minimum fee must be above zero (it pays for the gas)");
     tokens.set(t.address.toLowerCase(), { address: ethers.getAddress(t.address), symbol: t.symbol || "", decimals, minFee, minFeeRaw });

@@ -71,6 +71,7 @@
     "./coin-checkout": "./server/coin-checkout.cjs",
     "./rates": "./server/rates.cjs",
     "./pay-relay": "./server/pay-relay.cjs",
+    "./gas-station": "./server/gas-station.cjs",
     "./hosted": "./server/hosted.cjs",
     "./kv": {
       "types": "./server/stores.d.ts",

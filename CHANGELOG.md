@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **The fee is 5 JPYC per payment on Polygon, and a shop no longer has to hold the chain's coin.** `server/gas-station.cjs` (`npx yenrail gas-station`) tops up the gas wallets of shops whose payments pay the fee: one small first top-up for a new wallet that asks, then top-ups when a wallet runs low, never more in total than its fee-paying payments allow (`perPayment` each). It only ever sends the chain's coin from its own wallet: it relays nobody's payment. Limits per client and per day, a reserve, a deny list. The standalone server makes its own gas wallet when none is given (`GAS_WALLET_FILE`) and asks the station at start (`GAS_STATION_URL`). Ran on Polygon Amoy: a server with nothing set about gas was seeded, sent a payment from its own gas wallet, and was topped up.
+
 - PaySplitter and Subscriptions are on Polygon mainnet at the same addresses as on Amoy (`0xe49916034ffe87Ad2F38CC651538297A2b91ED78`, `0xE7202B97A214D82E5579272956fB80966B8E9CEc`); the README lists them. The deployed code was checked against this repository.
 
 - **1 JPYC per payment by default on Polygon, everywhere.** A shop that names no splitter gets the PaySplitter deployed for everyone (`PROJECT_FEE.splitter`); subscriptions default to the Subscriptions contract deployed for everyone and 1 JPYC per period; a shop's own relay (payment links, the register) sends its fee to the project; the any-coin checkout takes 1 yen per payment. `splitter: null` or a fee of the shop's own turns it off. An open relay keeps its own fee. `scripts/deploy-mainnet.cjs` puts both contracts on Polygon from a deploy-only wallet.

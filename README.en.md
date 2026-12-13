@@ -10,7 +10,7 @@ Open-source software for taking payments in JPYC, the Japanese yen stablecoin. A
 
 ## Why use it
 
-- **1 JPYC a payment**: the same for a 1,000-yen purchase and a 100,000-yen deal. Card payments take a percentage
+- **5 JPYC a payment**: the same for a 1,000-yen purchase and a 100,000-yen deal. Card payments take a percentage
 - **Paid on the spot**: the money is in the shop's wallet the moment the payment goes through. No payout schedule
 - **No payment company in the way**: start without a contract with one. No card-network rules on what you may sell, no reserves or held payouts. What applies is the law and JPYC's terms of use
 - **Easy for buyers**: one approval in their wallet. No gas, and no app needed: a fingerprint or face will do
@@ -22,7 +22,7 @@ Open-source software for taking payments in JPYC, the Japanese yen stablecoin. A
 
 One JPYC is worth one yen. It sits in a wallet on a phone or in a browser.
 
-All the buyer does is approve one prompt in their wallet: "pay this amount to this shop". That approval is a signature. The shop's server takes the signature and sends the payment to Polygon, a public ledger. The shop pays the ledger's fee (gas), so the buyer only needs JPYC.
+All the buyer does is approve one prompt in their wallet: "pay this amount to this shop". That approval is a signature. The shop's server takes the signature and sends the payment to Polygon, a public ledger. The ledger's fee (gas) is paid from a gas wallet the shop's server makes for itself, so the buyer only needs JPYC. A gas station keeps that wallet topped up out of the 5 JPYC fee, so the shop never has to buy the chain's coin (POL).
 
 The money moves from the buyer's wallet straight to the shop's. No company holds it in between, so it is in the shop's balance as soon as the payment is on the ledger. The only key on the shop's server pays gas, and it cannot move the shop's sales.
 
@@ -32,7 +32,7 @@ The money moves from the buyer's wallet straight to the shop's. No company holds
 
 ```
 buyer's wallet ──one signature──▶ shop's wallet
-                               └─ 1 JPYC fee, split off in the same transaction
+                               └─ 5 JPYC fee, split off in the same transaction
 ```
 
 Web shops and the counter register use this. A refund is sent back from the shop's wallet.
@@ -58,7 +58,7 @@ One signature at the start lets the shop collect a fixed amount once a period, u
 
 | | Card | Bank transfer | Yenrail |
 |---|---|---|---|
-| Shop's fee | about 3–4% of the payment | none (the payer pays the transfer fee) | 1 JPYC a payment |
+| Shop's fee | about 3–4% of the payment | none (the payer pays the transfer fee) | 5 JPYC a payment |
 | When the shop has the money | days to weeks | after someone checks the account | with the payment |
 | What it takes to start | an application to a payment company | a bank account | a wallet and a server |
 | A way for the payer to reverse it later | chargebacks | none | none |
@@ -174,7 +174,7 @@ To check on every change, add one step to GitHub Actions. `--json` prints the re
 
 ## Fees
 
-- 1 JPYC per payment (Polygon mainnet only): one-time payments, escrow, each subscription period, payment links and the register alike. It comes out of what the shop or provider receives; the buyer pays nothing extra
+- 5 JPYC per payment (Polygon mainnet only), which also pays for the gas top-ups: one-time payments, escrow, each subscription period, payment links and the register alike. It comes out of what the shop or provider receives; the buyer pays nothing extra
 - Fees are not returned, whether a payment is refunded or a deal is cancelled
 - No monthly charge
 

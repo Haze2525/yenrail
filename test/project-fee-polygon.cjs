@@ -44,7 +44,7 @@ describe("Contract: the project fee is part of the code on Polygon", function ()
 
 // A shop that sets nothing about fees: on Polygon its payments, subscriptions and payment links each pay the project 1 JPYC,
 // through the PaySplitter and Subscriptions deployed for everyone (the same addresses scripts/deploy-mainnet.cjs puts there).
-describe("Servers: on Polygon a shop pays the project 1 JPYC by default", function () {
+describe("Servers: on Polygon a shop pays the project 5 JPYC by default", function () {
   const PROXY = "0x4e59b44847b379578588920cA78FbF26c0B4956C";
   const PROXY_CODE = "0x7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffe03601600081602082378035828234f58015156039578182fd5b8082525050506014600cf3";
   const { createCheckout, PROJECT_FEE } = require("../server/checkout.cjs");
@@ -76,11 +76,11 @@ describe("Servers: on Polygon a shop pays the project 1 JPYC by default", functi
     expect(await ethers.provider.getCode(PROJECT_FEE.subscriptions)).to.not.equal("0x");
   });
 
-  it("the checkout: no token, no splitter, no fee given; the buyer's one signature pays the shop and the project 1", async () => {
+  it("the checkout: no token, no splitter, no fee given; the buyer's one signature pays the shop and the project 5", async () => {
     const checkout = createCheckout({ payee: shop.address, provider: ethers.provider, gasWallet: gas, confirmations: 1 });
     const inv = await checkout.createInvoice({ amount: "100" });
     const v = checkout.publicView(inv);
-    expect(v).to.include({ splitter: PROJECT_FEE.splitter, fee: "1", feeRecipient: PROJECT });
+    expect(v).to.include({ splitter: PROJECT_FEE.splitter, fee: "5", feeRecipient: PROJECT });
     const before = await token.balanceOf(PROJECT);
     const validBefore = (await ethers.provider.getBlock("latest")).timestamp + 600;
     const sig = ethers.Signature.from(await buyer.signTypedData({ name: v.tokenName, version: v.tokenVersion, chainId: 137, verifyingContract: JPYC },
@@ -88,8 +88,8 @@ describe("Servers: on Polygon a shop pays the project 1 JPYC by default", functi
       { from: buyer.address, to: v.splitter, value: E(100), validAfter: 0, validBefore, nonce: inv.nonce }));
     const paid = await checkout.submit({ invoiceId: inv.id, payer: buyer.address, validBefore: String(validBefore), sig: { v: sig.v, r: sig.r, s: sig.s } });
     expect(paid.status).to.equal("paid");
-    expect((await token.balanceOf(PROJECT)) - before).to.equal(E(1));
-    expect(await token.balanceOf(shop.address)).to.equal(E(99));
+    expect((await token.balanceOf(PROJECT)) - before).to.equal(E(5));
+    expect(await token.balanceOf(shop.address)).to.equal(E(95));
   });
 
   it("a shop can still turn it off (splitter: null) or set a fee of its own", async () => {
@@ -99,17 +99,17 @@ describe("Servers: on Polygon a shop pays the project 1 JPYC by default", functi
     expect(own.publicView(await own.createInvoice({ amount: "100" }))).to.include({ fee: "2", feeRecipient: relayKey.address });
   });
 
-  it("subscriptions: no contract, no fee given; each period pays the project 1", async () => {
+  it("subscriptions: no contract, no fee given; each period pays the project 5", async () => {
     const subs = createSubscriptions({ payee: shop.address, provider: ethers.provider, gasWallet: gas, confirmations: 1 });
     const s = await subs.createPlan({ amount: "50", interval: "month", periods: 2 });
     const p = await subs.prepare({ subscriptionId: s.id, payer: buyer.address });
     expect(p.mandate.domain.verifyingContract).to.equal(PROJECT_FEE.subscriptions);
-    expect(p.mandate.message.plan).to.include({ fee: E(1).toString(), feeRecipient: PROJECT });
+    expect(p.mandate.message.plan).to.include({ fee: E(5).toString(), feeRecipient: PROJECT });
     const before = await token.balanceOf(PROJECT);
     const sign = (t) => buyer.signTypedData(t.domain, t.types, t.message);
     const begun = await subs.begin({ subscriptionId: s.id, mandateSig: await sign(p.mandate), permitSig: await sign(p.permit) });
     expect(begun.status).to.equal("active");
-    expect((await token.balanceOf(PROJECT)) - before).to.equal(E(1));
+    expect((await token.balanceOf(PROJECT)) - before).to.equal(E(5));
   });
 
   it("a shop's own relay (payment links, the register) takes its fee to the project; an open relay keeps its own", async () => {
@@ -118,13 +118,13 @@ describe("Servers: on Polygon a shop pays the project 1 JPYC by default", functi
     expect(info.feeRecipient).to.equal(PROJECT);
     const ref = ethers.hexlify(ethers.randomBytes(32));
     const validBefore = (await ethers.provider.getBlock("latest")).timestamp + 600;
-    const nonce = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["address", "bytes32", "address", "uint256"], [shop.address, ref, PROJECT, E(1)]));
+    const nonce = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["address", "bytes32", "address", "uint256"], [shop.address, ref, PROJECT, E(5)]));
     const sig = await buyer.signTypedData({ name: "JPY Coin", version: "1", chainId: 137, verifyingContract: JPYC },
       { ReceiveWithAuthorization: [{ name: "from", type: "address" }, { name: "to", type: "address" }, { name: "value", type: "uint256" }, { name: "validAfter", type: "uint256" }, { name: "validBefore", type: "uint256" }, { name: "nonce", type: "bytes32" }] },
       { from: buyer.address, to: PROJECT_FEE.splitter, value: E(30), validAfter: 0, validBefore, nonce });
     const before = await token.balanceOf(PROJECT);
-    await own.pay({ token: JPYC, payer: buyer.address, payee: shop.address, amount: E(30).toString(), ref, fee: E(1).toString(), feeRecipient: PROJECT, validBefore: String(validBefore), sig });
-    expect((await token.balanceOf(PROJECT)) - before).to.equal(E(1));
+    await own.pay({ token: JPYC, payer: buyer.address, payee: shop.address, amount: E(30).toString(), ref, fee: E(5).toString(), feeRecipient: PROJECT, validBefore: String(validBefore), sig });
+    expect((await token.balanceOf(PROJECT)) - before).to.equal(E(5));
     const open = createPayRelay({ signer: relayKey, splitter: PROJECT_FEE.splitter, token: JPYC });
     expect((await open.info()).feeRecipient).to.equal(relayKey.address);
   });

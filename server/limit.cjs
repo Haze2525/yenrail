@@ -24,6 +24,8 @@ function createLimiter(o = {}) {
     return (req.socket && req.socket.remoteAddress) || "?";
   };
   return {
+    /** The client this request counts against. */
+    clientOf,
     /** true when this request is over the limit (the caller answers 429). */
     over(req, bucket = "") {
       if (!perMinute) return false;

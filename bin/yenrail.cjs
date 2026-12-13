@@ -7,6 +7,7 @@
 //   sweep            move what the per-order addresses hold to one address (scripts/sweep.cjs)
 //   refund           sign and send a refund with the key of the address that was paid (scripts/refund.cjs)
 //   redeem           sign the transfer a JPYC EX redemption booking asks for, back to yen (scripts/redeem.cjs)
+//   gas-station      top up the gas wallets of shops whose payments pay the fee (server/gas-station-standalone.cjs)
 //   check            pay a running checkout server on a test network and check every step (scripts/check.cjs)
 //   openapi          print the API description (docs/openapi.json)
 "use strict";
@@ -21,6 +22,7 @@ const commands = {
   refund: "scripts/refund.cjs",
   redeem: "scripts/redeem.cjs",
   check: "scripts/check.cjs",
+  "gas-station": "server/gas-station-standalone.cjs",
 };
 const [cmd, ...rest] = process.argv.slice(2);
 if (cmd === "openapi") {
@@ -28,12 +30,28 @@ if (cmd === "openapi") {
 } else if (cmd === "--version" || cmd === "-v") {
   console.log(require(path.join(root, "package.json")).version);
 } else if (!commands[cmd]) {
-  console.log("Usage: yenrail <serve | market | init | receiving-key | sweep | refund | redeem | check | openapi> [options]\n\n  serve          run the checkout server from .env (see .env.example)\n  market         run the marketplace server (escrow between your users) from .env\n  init           make a shop from a template: yenrail init --list\n  receiving-key  print your xpub (an address per order)\n  sweep          gather the per-order addresses into one\n  refund         sign and send a refund\n  redeem         send JPYC to JPYC EX for yen (book it there first)\n  check          pay your running server on a test network and check every step\n  openapi        print docs/openapi.json");
+  console.log("Usage: yenrail <serve | market | gas-station | init | receiving-key | sweep | refund | redeem | check | openapi> [options]\n\n  serve          run the checkout server from .env (see .env.example)\n  market         run the marketplace server (escrow between your users) from .env\n  init           make a shop from a template: yenrail init --list\n  receiving-key  print your xpub (an address per order)\n  sweep          gather the per-order addresses into one\n  refund         sign and send a refund\n  redeem         send JPYC to JPYC EX for yen (book it there first)\n  check          pay your running server on a test network and check every step\n  openapi        print docs/openapi.json");
   process.exit(cmd ? 1 : 0);
 } else {
   const file = path.join(root, commands[cmd]);
   process.argv = [process.argv[0], file, ...rest];
-  if (cmd === "market") {
+  if (cmd === "gas-station") {
+    require(path.join(root, "server/chain.cjs")).loadEnvFile(path.join(process.cwd(), ".env"));
+    const { createGasStationStandalone } = require(file);
+    createGasStationStandalone()
+      .then(async (s) => {
+        const bye = () => s.stop().then(() => process.exit(0), () => process.exit(1));
+        process.on("SIGTERM", bye);
+        process.on("SIGINT", bye);
+        const port = await s.start();
+        const st = await s.station.status();
+        console.log(JSON.stringify({ t: new Date().toISOString(), msg: "gas station serving", port, address: st.address, chainId: st.chainId, balance: st.balance }));
+      })
+      .catch((e) => {
+        console.error("yenrail gas-station: " + (e.shortMessage || e.message));
+        process.exit(1);
+      });
+  } else if (cmd === "market") {
     require(path.join(root, "server/chain.cjs")).loadEnvFile(path.join(process.cwd(), ".env"));
     const { createMarketStandalone } = require(file);
     Promise.resolve()

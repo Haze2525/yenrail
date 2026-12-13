@@ -12,7 +12,11 @@
 // Settings (see .env.example for all of them):
 //   RPC_URL            one node, or several separated by commas (the others are used when the first fails)
 //   CHAIN_ID           137 (Polygon, default) or 80002 (Amoy testnet)
-//   GAS_WALLET_KEY     or GAS_WALLET_KEY_FILE: the gas wallet's private key (pays gas only; docs/KEY_LEAK.md)
+//   GAS_WALLET_KEY     or GAS_WALLET_KEY_FILE: the gas wallet's private key (pays gas only; docs/KEY_LEAK.md).
+//                      With neither set, the server makes a gas wallet of its own and keeps its key in
+//                      GAS_WALLET_FILE (default: gas-wallet.key beside the SQLite file, or in the working folder)
+//   GAS_STATION_URL    a gas station (server/gas-station.cjs) that tops the gas wallet up, so the shop never buys
+//                      the chain's coin. Default on Polygon with JPYC: the project's, once it runs. "off" for none
 //   PAYEE_XPUB         an address per order (scripts/receiving-key.cjs); or PAYEE, one fixed address
 //   API_KEY            or API_KEY_FILE: the key your server sends (at least 16 characters); READ_KEY: read only;
 //                      REGISTER_KEY: for the register on a counter (it can only make payment links and read them)
@@ -32,7 +36,8 @@
 const fs = require("node:fs");
 const http = require("node:http");
 const path = require("node:path");
-const { createCheckout, projectChain } = require("./checkout.cjs");
+const { ethers } = require("ethers");
+const { createCheckout, projectChain, PROJECT_FEE } = require("./checkout.cjs");
 const { chainFromEnv, loadEnvFile, ChainConfigError } = require("./chain.cjs");
 const { fileKv, memoryKv, scoped } = require("./kv.cjs");
 
@@ -133,7 +138,20 @@ async function createStandalone(env = process.env, opts = {}) {
   if (apiKey.length < 16) throw new ChainConfigError("API_KEY is not set, or is shorter than 16 characters (see .env.example)");
   const readKey = secret(env, "READ_KEY") || undefined;
   const registerKey = secret(env, "REGISTER_KEY") || undefined;
-  const chain = chainFromEnv(Object.assign({}, env, { GAS_WALLET_KEY: opts.gasWallet ? "unused" : secret(env, "GAS_WALLET_KEY") }), { feeOptional: true, rpcOptional: !!opts.provider, provider: opts.provider, gasWallet: opts.gasWallet });
+  // No gas wallet given: the server keeps one of its own. Its key pays gas and nothing else (it never holds tokens).
+  let gasKey = opts.gasWallet ? "unused" : secret(env, "GAS_WALLET_KEY");
+  let madeGasWallet = false;
+  if (!gasKey) {
+    const store0 = String(env.STORE || "").trim();
+    const file = String(env.GAS_WALLET_FILE || "").trim() || path.join(store0.startsWith("sqlite:") ? path.dirname(store0.slice(7)) : process.cwd(), "gas-wallet.key");
+    if (!fs.existsSync(file)) {
+      fs.mkdirSync(path.dirname(file), { recursive: true });
+      fs.writeFileSync(file, ethers.Wallet.createRandom().privateKey + "\n", { mode: 0o600 });
+      madeGasWallet = true;
+    }
+    gasKey = fs.readFileSync(file, "utf8").trim();
+  }
+  const chain = chainFromEnv(Object.assign({}, env, { GAS_WALLET_KEY: gasKey }), { feeOptional: true, rpcOptional: !!opts.provider, provider: opts.provider, gasWallet: opts.gasWallet });
   const fee = String(env.FEE || "").trim();
   if (fee && Number(fee) > 0 && !(chain.splitter && chain.feeRecipient)) throw new ChainConfigError("FEE needs SPLITTER and FEE_RECIPIENT");
   const hookUrl = String(env.WEBHOOK_URL || "").trim();
@@ -233,12 +251,33 @@ async function createStandalone(env = process.env, opts = {}) {
     log({ level: "info", msg: "stopped" });
   }
 
+  // The gas station sends a new gas wallet its first coin, and keeps topping up a wallet whose payments pay the fee.
+  const stationUrl = (() => {
+    const v = String(env.GAS_STATION_URL || "").trim();
+    if (v.toLowerCase() === "off") return null;
+    return v || (projectChain(chain.chainId, chain.token) ? PROJECT_FEE.gasStation : null);
+  })();
+  async function askStation() {
+    if (!stationUrl || !chain.gasWallet) return null;
+    try {
+      const r = await fetch(stationUrl.replace(/\/+$/, "") + "/register", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ address: await chain.gasWallet.getAddress() }), signal: AbortSignal.timeout(30000) });
+      const j = await r.json().catch(() => ({}));
+      log({ level: r.ok ? "info" : "warn", msg: "gas station", status: r.status, seeded: !!j.seeded, reason: j.reason || (j.error && j.error.code) || null });
+      return j;
+    } catch (e) {
+      log({ level: "warn", msg: "gas station unreachable", error: String(e.message).slice(0, 120) });
+      return null;
+    }
+  }
   const serve = () => {
     if (stopped) return;
     active = true;
     stopWatch = checkout.watch(env.WATCH_MS ? Number(env.WATCH_MS) : undefined);
     log(Object.assign({ level: "info", msg: "serving", port: server.address().port }, config));
+    if (madeGasWallet) log({ level: "info", msg: "made a gas wallet", address: config.gasWallet });
+    stationReady = askStation();
   };
+  let stationReady = Promise.resolve(null);
   let leading = Promise.resolve(); // settles once this server is the one that serves
 
   /**
@@ -272,7 +311,7 @@ async function createStandalone(env = process.env, opts = {}) {
     return server.address().port;
   }
 
-  return { server, checkout, config, start, stop, isActive: () => active, get leading() { return leading; } };
+  return { server, checkout, config, start, stop, isActive: () => active, get leading() { return leading; }, get gasStation() { return stationReady; } };
 }
 
 if (require.main === module) {

@@ -2,7 +2,7 @@
 //
 //   TOKEN=0x... MAX=10000 PROJECT_RECIPIENT=0x... PROJECT_FEE=1 npx hardhat run scripts/deploy.cjs --network <name>
 //   PROJECT_RECIPIENT / PROJECT_FEE: the project's share of each deal's fee (token units), fixed for good. On Polygon
-//                      it is the project's 1 by default (PROJECT_FEE=0 for none); elsewhere none unless both are set.
+//                      it is the project's 5 by default (PROJECT_FEE=0 for none); elsewhere none unless both are set.
 //                      Deals in this escrow must then have a fee of at least PROJECT_FEE
 //   DRY_RUN=1 ...                      only print the addresses, send nothing
 //
@@ -15,7 +15,7 @@ const { ethers, network } = require("hardhat");
 const PROXY = "0x4e59b44847b379578588920cA78FbF26c0B4956C";
 const SALT = ethers.ZeroHash;
 // the project's address (the maintainer's own wallet), the same one the checkout's PROJECT_FEE pays
-const PROJECT = { recipient: "0xA20Ec6b08405c94c2Cd4A7846094d6e589971F8f", fee: "1" };
+const PROJECT = { recipient: "0xA20Ec6b08405c94c2Cd4A7846094d6e589971F8f", fee: "5" }; // the contract refuses less than 1 for JPYC on Polygon
 
 async function main() {
   const tokenAddr = process.env.TOKEN;
@@ -24,7 +24,7 @@ async function main() {
   const dry = !!process.env.DRY_RUN;
   const [deployer] = await ethers.getSigners();
   const chainId = (await ethers.provider.getNetwork()).chainId;
-  // On Polygon the project's 1 per deal is the default (PROJECT_FEE=0 for none); elsewhere none unless both are set
+  // On Polygon the project's 5 per deal is the default (PROJECT_FEE=0 for none); elsewhere none unless both are set
   if (chainId === 137n && process.env.PROJECT_RECIPIENT == null && process.env.PROJECT_FEE == null) {
     process.env.PROJECT_RECIPIENT = PROJECT.recipient;
     process.env.PROJECT_FEE = PROJECT.fee;

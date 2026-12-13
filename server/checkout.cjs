@@ -43,11 +43,12 @@ const SPLITTER_ABI = [
 // It is what keeps this project maintained. It applies only when a PaySplitter is configured (`splitter`), the token
 // is JPYC, and the chain is one listed here (Polygon). Test chains take none.
 // A shop may pass its own `fee` and `feeRecipient` (for example a marketplace's commission), or `fee: "0"`.
-// The project's 1 JPYC per payment on Polygon, and the PaySplitter that carries it. Both contracts below sit at the
+// The project's fee per payment on Polygon (5 JPYC: it also pays for the gas the project's gas station sends to shops'
+// gas wallets, server/gas-station.cjs), and the PaySplitter that carries it. Both contracts below sit at the
 // same address on every chain they are deployed to (scripts/deploy-mainnet.cjs). A shop that names no splitter on
 // Polygon gets this one; `splitter: null` turns it off, and a fee of the shop's own replaces the project's.
 const JPYC_POLYGON = "0xE7C3D8C9a439feDe00D2600032D5dB0Be71C3c29";
-const PROJECT_FEE = { symbol: "JPYC", amount: "1", recipient: "0xA20Ec6b08405c94c2Cd4A7846094d6e589971F8f", chains: [137], splitter: "0xe49916034ffe87Ad2F38CC651538297A2b91ED78", subscriptions: "0xE7202B97A214D82E5579272956fB80966B8E9CEc" };
+const PROJECT_FEE = { symbol: "JPYC", amount: "5", recipient: "0xA20Ec6b08405c94c2Cd4A7846094d6e589971F8f", chains: [137], splitter: "0xe49916034ffe87Ad2F38CC651538297A2b91ED78", subscriptions: "0xE7202B97A214D82E5579272956fB80966B8E9CEc", gasStation: null }; // gasStation: the URL of the project's gas station, once it runs
 /** True for JPYC on a chain where the project takes its fee. */
 const projectChain = (chainId, token) => PROJECT_FEE.chains.includes(Number(chainId)) && String(token || "").toLowerCase() === JPYC_POLYGON.toLowerCase();
 const VERSION = require("../package.json").version;
