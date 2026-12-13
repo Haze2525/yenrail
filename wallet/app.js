@@ -14,7 +14,7 @@
         pendingTitle: '支払い待ちの署名', pendingNeed: (x) => `あと ${x} 届くと、待っている支払いがすべて実行されます。`, until: '期限：', cancelSig: '取り消し', cancelled: '取り消しました。',
         giftsTitle: '渡したリンク', unclaimed: '受け取り待ち', claimed: '受け取り済み', reclaim: '取り戻し', payLinksTitle: '受け取りリンク', historyTitle: '履歴', csv: 'CSV で保存', noHistory: 'まだ取引はありません。', historyError: '履歴を読めませんでした（RPC の範囲の制限）。',
         in: '受け取り', out: '支払い', fee: '手数料', feeIncl: 'うち手数料', issued: 'JPYC の発行', giftOut: 'リンクで渡した分', askLink: '持っている人に頼むリンクを作成', to: '宛先', amount: '金額', memo: 'メモ（相手に表示）', makeLink: 'リンクを作成', sendNow: '送金',
-        sendNote: (f) => `手数料 ${f} を上乗せして送ります。相手には入力した金額が届きます。ガス代はかかりません。`,
+        sendNote: (f) => `手数料 ${f} を上乗せして送ります。相手には入力した金額が届きます。`,
         giftNote: (f) => `リンクを開いた人が受け取れます。手数料は ${f} です（渡す時と受け取る時の 1 回ずつ）。受け取られる前なら取り戻せます。`,
         giftReady: 'リンクを作成しました。送りたい相手にだけ渡してください。', shareLine: 'LINE で送る',
         receiveNote: 'この住所に JPYC を送ってもらえます。金額を決めて受け取りリンクを作ると、相手はリンクを開いてパスキーで支払えます。サイトは要りません。',
@@ -23,7 +23,7 @@
         buyOr: '持っている人に「リンクで渡す」で送ってもらうこともできます。', faucet: 'テスト用の JPYC を受け取り（デモ）',
         claimTitle: 'JPYC の受け取り', claimAmount: '受け取れる額', claimDo: '受け取り', claimEmpty: 'このリンクは受け取り済みか、残高がありません。', claimDone: '受け取りました。',
         claimNeedWallet: '受け取るには財布が要ります。パスキーで 1 分かからず作れます。',
-        payTitle: '支払いの依頼', payTo: '支払い先', payDo: '支払い', payDone: '支払いました。', payFeeNote: (f) => `${f} は受け取る人の取り分から引かれます。ガス代はかかりません。`,
+        payTitle: '支払いの依頼', payTo: '支払い先', payDo: '支払い', payDone: '支払いました。', payFeeNote: (f) => `${f} は受け取る人の取り分から引かれます。`,
         shortBalance: (b) => `残高が足りません（残高 ${b}）。`,
         approveTitle: (o) => `${o} からの支払いの依頼`, connectTitle: (o) => `${o} がこの財布を使おうとしています`, shop: '支払い先', shopMemo: 'お店の説明', total: '支払う額', breakdown: '内訳',
         toShop: 'お店へ', feeTo: '手数料', validUntil: '署名の期限', aheadNote: 'いま残高が足りなくても署名できます。この財布に JPYC が届いた時に、お店が支払いを実行します。期限までに届かなければ何も起きません。',
@@ -63,7 +63,7 @@
         pendingTitle: 'Signed, waiting for funds', pendingNeed: (x) => `Once ${x} more arrives, every waiting payment runs.`, until: 'Until ', cancelSig: 'Cancel', cancelled: 'Cancelled.',
         giftsTitle: 'Links you sent', unclaimed: 'Not claimed', claimed: 'Claimed', reclaim: 'Take back', payLinksTitle: 'Payment links', historyTitle: 'History', csv: 'Save CSV', noHistory: 'No transactions yet.', historyError: 'Could not read the history (RPC range limit).',
         in: 'Received', out: 'Paid', fee: 'Fee', feeIncl: 'incl. fee', issued: 'Issued', giftOut: 'Sent as a link', askLink: 'Ask someone who has JPYC (create a link)', to: 'To', amount: 'Amount', memo: 'Note (shown to the payer)', makeLink: 'Create link', sendNow: 'Send',
-        sendNote: (f) => `A ${f} fee is added. The recipient gets the amount you enter. No gas needed.`,
+        sendNote: (f) => `A ${f} fee is added. The recipient gets the amount you enter.`,
         giftNote: (f) => `Whoever opens the link can claim it. The fee is ${f} (one when sending, one when claiming). You can take it back until it is claimed.`,
         giftReady: 'Link created. Give it only to the person it is for.', shareLine: 'Send with LINE',
         receiveNote: 'People can send JPYC to this address. Create a payment link with an amount, and anyone can pay it with a passkey. No website needed.',
@@ -72,7 +72,7 @@
         buyOr: 'Someone who has JPYC can also send it to you as a link.', faucet: 'Get test JPYC (demo)',
         claimTitle: 'Claim JPYC', claimAmount: 'You can claim', claimDo: 'Claim', claimEmpty: 'This link was claimed already, or it is empty.', claimDone: 'Claimed.',
         claimNeedWallet: 'You need a wallet to claim. It takes under a minute with a passkey.',
-        payTitle: 'Payment request', payTo: 'Pay to', payDo: 'Pay', payDone: 'Paid.', payFeeNote: (f) => `${f} comes out of what the recipient receives. No gas needed.`,
+        payTitle: 'Payment request', payTo: 'Pay to', payDo: 'Pay', payDone: 'Paid.', payFeeNote: (f) => `${f} comes out of what the recipient receives.`,
         shortBalance: (b) => `Not enough balance (${b}).`,
         approveTitle: (o) => `Payment request from ${o}`, connectTitle: (o) => `${o} wants to use this wallet`, shop: 'Pay to', shopMemo: 'Shop\'s description', total: 'You pay', breakdown: 'Breakdown',
         toShop: 'To the shop', feeTo: 'Fee', validUntil: 'Signature valid until', aheadNote: 'You can sign even without enough balance now. When JPYC reaches this wallet, the shop runs the payment. If it does not arrive in time, nothing happens.',
@@ -222,7 +222,7 @@
     for (const k of kids.flat()) if (k != null && k !== false) n.append(k.nodeType ? k : String(k));
     return n;
   }
-  const show = (...kids) => app.replaceChildren(...kids);
+  const show = (...kids) => app.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
   const btn = (label, onclick, cls, attrs) => h('button', Object.assign({ type: 'button', class: cls || 'primary', onclick }, attrs || {}), label);
   const msg = (text, cls) => h('p', { class: cls || 'note' }, text);
   async function copy(text, b) {

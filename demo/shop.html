@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>Shop demo: 1 yen per payment</title>
+<title>Shop demo: 5 yen per payment</title>
 <style>
   * { box-sizing: border-box; }
   body { margin: 0; font: 15px/1.6 system-ui, sans-serif; color: #101828; background: #f6f7f9; }
@@ -29,8 +29,8 @@
 </head>
 <body>
 <header>
-  <h1 data-t="title">A shop that takes JPYC for 1 yen per payment</h1>
-  <p class="muted" data-t="lead">A throwaway local chain and a mock token. No real money moves. The buyer signs once and pays the price, nothing more. In that one transaction the shop receives the price less 1 JPYC and the project receives 1 JPYC. Nobody holds the money in between.</p>
+  <h1 data-t="title">A shop that takes JPYC for 5 yen per payment</h1>
+  <p class="muted" data-t="lead">A throwaway local chain and a mock token. No real money moves. The buyer signs once and pays the price, nothing more. In that one transaction the shop receives the price less 5 JPYC and the project receives 5 JPYC. Nobody holds the money in between.</p>
 </header>
 <main>
   <section>
@@ -61,11 +61,11 @@
   const empty = query.get('empty') === '1'; // a buyer whose wallet has no JPYC yet
   const noApp = query.get('app') === '0'; // a buyer with no wallet app: only the passkey wallet
   const T = ja ? {
-    title: 'JPYC を 1 回 1 円で受け取るお店', lead: '使い捨ての手元のチェーンとテスト用の通貨です。本物のお金は動きません。買う人は 1 回署名して、値段のとおりに払うだけです。その 1 つの取引の中で、お店に値段から 1 JPYC を引いた額が、プロジェクトに 1 JPYC が届きます。間で預かる人はいません。',
+    title: 'JPYC を 1 回 5 円で受け取るお店', lead: '使い捨ての手元のチェーンとテスト用の通貨です。本物のお金は動きません。買う人は 1 回署名して、値段のとおりに払うだけです。その 1 つの取引の中で、お店に値段から 5 JPYC を引いた額が、プロジェクトに 5 JPYC が届きます。間で預かる人はいません。',
     products: '商品', checkout: 'お会計', balances: '残高', gasNote: '買う人のガス代の残高は変わりません。署名した送金は、お店のガス用のウォレットが送ります。', howto: 'お店が書いたもの',
-    buy: '購入', buyer: '買う人の JPYC（ウォレットアプリ）', shop: 'お店の JPYC', project: 'プロジェクトの JPYC（1 回 1 円）', relay: '中継の JPYC（財布の送金 1 回 1 円）', buyerGas: '買う人のガス代の残高', unlocked: 'ダウンロードできます: ',
+    buy: '購入', buyer: '買う人の JPYC（ウォレットアプリ）', shop: 'お店の JPYC', project: 'プロジェクトの JPYC（1 回 5 円）', relay: '中継の JPYC（財布の送金 1 回 5 円）', buyerGas: '買う人のガス代の残高', unlocked: 'ダウンロードできます: ',
     fund: 'JPYC の到着（デモ）', fundNote: '本物では、JPYC の発行と銀行振込にあたります。', reserved: '署名済み・入金待ち', dashboard: 'お店の管理画面',
-  } : { dashboard: 'Shop dashboard', buy: 'Buy', buyer: 'Buyer JPYC (wallet app)', shop: 'Shop JPYC', project: 'Project JPYC (1 per payment)', relay: 'Relay JPYC (1 per wallet payment)', buyerGas: 'Buyer gas balance', unlocked: 'Download unlocked: ', fund: 'Pretend the JPYC arrived (demo)', fundNote: 'In real life: issuing JPYC and a bank transfer.' };
+  } : { dashboard: 'Shop dashboard', buy: 'Buy', buyer: 'Buyer JPYC (wallet app)', shop: 'Shop JPYC', project: 'Project JPYC (5 per payment)', relay: 'Relay JPYC (5 per wallet payment)', buyerGas: 'Buyer gas balance', unlocked: 'Download unlocked: ', fund: 'Pretend the JPYC arrived (demo)', fundNote: 'In real life: issuing JPYC and a bank transfer.' };
   if (ja) {
     document.documentElement.lang = 'ja';
     document.querySelectorAll('[data-t]').forEach((n) => { if (T[n.dataset.t]) n.textContent = T[n.dataset.t]; });

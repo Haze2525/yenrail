@@ -1286,7 +1286,7 @@
    */
   const CHECKOUT_LABELS = {
     en: { pay: 'Pay with wallet', passkey: 'Pay with passkey', walletApp: 'Pay with a wallet app', passkeyNote: 'No app needed: pay with your fingerprint, face or PIN.', to: 'To', paid: 'Paid', expired: 'This invoice has expired', cancelled: 'This invoice was cancelled', receipt: 'Receipt', connect: 'Connecting to your wallet…', sign: 'Confirm in your wallet…',
-      send: 'Sending…', confirm: 'Confirming…', noFee: 'No fee. Paid straight to the shop.', noFeeSplit: 'Nothing added to the price. The shop is paid in the same transaction.', gasless: 'No gas needed.', help: 'How to get ', short: 'Not enough balance: ', tx: 'Transaction',
+      send: 'Sending…', confirm: 'Confirming…', noFee: 'No fee. Paid straight to the shop.', noFeeSplit: 'Nothing added to the price. The shop is paid in the same transaction.', gasless: '', help: 'How to get ', short: 'Not enough balance: ', tx: 'Transaction',
       guide: ['Set up a wallet (MetaMask or another wallet app).', 'Get the token into that wallet (bank transfer; identity check the first time).', 'Come back to this page and pay.'], validUntil: 'This invoice is valid until ',
       reserve: 'Sign now, pay when it arrives', reserveNote: 'You can sign first. The payment runs by itself once the token reaches this wallet.',
       reserved: 'Signed. When the token reaches your wallet the payment runs by itself. You do not need to come back to this page.', reservedUntil: 'Your signature is valid until ',
@@ -1294,7 +1294,7 @@
       yenSteps: ['Open an account at JPYC EX (an identity check the first time).', "Register this wallet's address at JPYC EX:", 'Book {book} yen under 発行 (issue), then transfer exactly that amount from a bank account in your own name. A different amount or name, or a missed deadline, is not issued.', 'It reaches this wallet about {time} after the transfer is confirmed.'],
       yenMin: 'JPYC EX issues 3,000 yen or more at a time. What is left over stays in your wallet.', yenSplit: 'One issue is at most 1,000,000 yen: book it in parts.', yenOpen: 'Open JPYC EX', copy: 'Copy', copied: 'Copied', minutes: { short: '10 to 15 minutes', long: '15 to 25 minutes' } },
     ja: { pay: 'ウォレットで支払い', passkey: 'パスキーで支払い', walletApp: 'ウォレットアプリで支払い', passkeyNote: 'アプリは要りません。指紋・顔・PIN で支払えます。', to: '宛先', paid: '支払い済み', expired: 'この請求は期限が切れました', cancelled: 'この請求は取り消されました', receipt: '領収書', connect: 'ウォレットにつないでいます…', sign: 'ウォレットで確認してください…',
-      send: '送っています…', confirm: '確かめています…', noFee: '手数料なし。お店に直接届きます。', noFeeSplit: '上乗せなし。同じ取引の中でお店に届きます。', gasless: 'ガス代もかかりません。', help: '手に入れ方: ', short: '残高が足りません: ', tx: '取引',
+      send: '送っています…', confirm: '確かめています…', noFee: '手数料なし。お店に直接届きます。', noFeeSplit: '上乗せなし。同じ取引の中でお店に届きます。', gasless: '', help: '手に入れ方: ', short: '残高が足りません: ', tx: '取引',
       guide: ['ウォレットを用意する（MetaMask などのアプリ）。', 'そのウォレットに通貨を入れる（銀行振込・初回は本人確認）。', 'このページに戻って払う。'], validUntil: 'この請求の期限: ',
       reserve: '先に署名', reserveNote: '先に署名だけ済ませられます。このウォレットに通貨が届いた時に、自動で支払われます。',
       reserved: '署名を受け取りました。ウォレットに通貨が届くと、自動で支払われます。このページに戻る必要はありません。', reservedUntil: '署名の期限: ',
@@ -1309,8 +1309,8 @@
   // one. The chain's coin and plain tokens are sent from the buyer's wallet (they pay the gas); a token with signed
   // transfers (JPYC) takes one signature and no gas.
   const COIN_LABELS = {
-    en: { yen: ' yen', choose: 'Pay with', gas: 'you pay the network fee', gasless: 'one signature, no network fee', none: 'no price right now', until: 'These amounts hold until ', paid: 'Paid', expired: 'This invoice has expired', noWallet: 'A wallet app is needed to pay (for example MetaMask)', connect: 'Connecting to your wallet…', approve: 'Step 1 of 2: allow the payment in your wallet…', send: 'Confirm the payment in your wallet…', sign: 'Sign in your wallet…', wait: 'Waiting for the network…', tx: 'Transaction', again: 'Try again' },
-    ja: { yen: ' 円', choose: '支払う通貨', gas: 'ネットワーク手数料はこのウォレットから', gasless: '署名 1 回・ネットワーク手数料なし', none: '今は金額を出せません', until: 'この金額の有効期限: ', paid: '支払い済み', expired: 'この請求は期限が切れました', noWallet: '支払いにはウォレットアプリが必要です（MetaMask など）', connect: 'ウォレットにつないでいます…', approve: '手順 1 / 2: ウォレットで支払いを許可してください…', send: 'ウォレットで支払いを確認してください…', sign: 'ウォレットで署名してください…', wait: 'ネットワークの反映を待っています…', tx: '取引', again: 'もう一度' },
+    en: { yen: ' yen', choose: 'Pay with', gas: 'you pay the network fee', gasless: 'one signature', none: 'no price right now', until: 'These amounts hold until ', paid: 'Paid', expired: 'This invoice has expired', noWallet: 'A wallet app is needed to pay (for example MetaMask)', connect: 'Connecting to your wallet…', approve: 'Step 1 of 2: allow the payment in your wallet…', send: 'Confirm the payment in your wallet…', sign: 'Sign in your wallet…', wait: 'Waiting for the network…', tx: 'Transaction', again: 'Try again' },
+    ja: { yen: ' 円', choose: '支払う通貨', gas: 'ネットワーク手数料はこのウォレットから', gasless: '署名 1 回', none: '今は金額を出せません', until: 'この金額の有効期限: ', paid: '支払い済み', expired: 'この請求は期限が切れました', noWallet: '支払いにはウォレットアプリが必要です（MetaMask など）', connect: 'ウォレットにつないでいます…', approve: '手順 1 / 2: ウォレットで支払いを許可してください…', send: 'ウォレットで支払いを確認してください…', sign: 'ウォレットで署名してください…', wait: 'ネットワークの反映を待っています…', tx: '取引', again: 'もう一度' },
   };
   Yenrail.coinButton = function (target, opts) {
     const o = opts || {};
@@ -1611,7 +1611,7 @@
         kids.push(el('div', css.amount, fmt(inv.amount) + (inv.symbol ? ' ' + inv.symbol : '')));
         if (inv.memo) kids.push(el('div', '', inv.memo));
         kids.push(el('div', css.muted, L.to + ' ' + shortAddr(inv.payee)));
-        kids.push(el('div', css.muted, (inv.splitter ? L.noFeeSplit : L.noFee) + (inv.gasless ? ' ' + L.gasless : '')));
+        kids.push(el('div', css.muted, (inv.splitter ? L.noFeeSplit : L.noFee) + (inv.gasless && L.gasless ? ' ' + L.gasless : '')));
         if (inv.status === 'reserved') {
           // signed ahead: the buyer only has to get the token into the wallet
           kids.push(el('div', css.ok, L.reserved));
@@ -1799,13 +1799,13 @@
   const SUBSCRIBE_LABELS = {
     en: { subscribe: 'Subscribe', cancel: 'Cancel subscription', every: (d) => (d === 30 ? 'per 30 days' : d === 7 ? 'per week' : d === 365 ? 'per year' : 'every ' + d + ' days'),
       times: (n) => 'up to ' + n + ' payments', to: 'To', active: 'Active', cancelled: 'Cancelled', completed: 'Finished', paidCount: (n) => n + ' paid', next: 'Next payment: ',
-      note: 'Two confirmations in your wallet: a spending limit for this subscription, then the subscription itself. No gas. Cancel at any time.',
+      note: 'Two confirmations in your wallet: a spending limit for this subscription, then the subscription itself. Cancel at any time.',
       missedNote: 'A payment that could not be taken in its period is skipped, never taken later.', connect: 'Connecting…', sign: 'Confirm in your wallet…', send: 'Starting…', cancelling: 'Cancelling…',
       noWallet: 'No wallet found. Install a wallet app, or use the passkey wallet.', passkey: 'Subscribe with a passkey', walletApp: 'Subscribe with a wallet app',
       cancelPasskey: 'Cancel with the passkey', cancelApp: 'Cancel with the wallet app', wrongWallet: 'This wallet is not the one that subscribed. Use the other one.' },
     ja: { subscribe: '定期払いを申し込む', cancel: '解約する', every: (d) => (d === 30 ? '30 日ごと' : d === 7 ? '毎週' : d === 365 ? '毎年' : d + ' 日ごと'),
       times: (n) => '最大 ' + n + ' 回', to: '支払い先', active: '利用中', cancelled: '解約済み', completed: '終了', paidCount: (n) => n + ' 回支払い済み', next: '次の支払い: ',
-      note: 'ウォレットで 2 回確認します（この定期払いに使える上限と、定期払いの中身）。ガス代はかかりません。いつでも解約できます。',
+      note: 'ウォレットで 2 回確認します（この定期払いに使える上限と、定期払いの中身）。いつでも解約できます。',
       missedNote: 'その回の期間に払えなかった分は、後から引き落とされません。', connect: 'ウォレットにつないでいます…', sign: 'ウォレットで確認してください…', send: '始めています…', cancelling: '解約しています…',
       noWallet: 'ウォレットが見つかりません。ウォレットアプリを入れるか、パスキーの財布を使ってください。', passkey: 'パスキーで申し込む', walletApp: 'ウォレットアプリで申し込む',
       cancelPasskey: 'パスキーで解約する', cancelApp: 'ウォレットアプリで解約する', wrongWallet: '申し込んだ時と別のウォレットです。もう一方で解約してください。' },
@@ -2189,7 +2189,7 @@
   const MARKET_LABELS = {
     en: {
       status: { awaiting_offer: 'Waiting for the seller to agree', offered: 'Waiting for the payment', reserved: 'Payment reserved', opening: 'Paying…', funded: 'Paid, waiting for delivery', delivered: 'Delivered, under review', closed: 'Finished', expired: 'Expired', cancelled: 'Cancelled' },
-      fee: 'Fee (taken from the seller\'s share)', consentTitle: 'Before you use this payment method', consentAll: 'Tick every item', register: 'Register my wallet', registerNote: 'One signature in your wallet. It moves no money and costs no gas.', reconsent: 'Agree to the updated terms',
+      fee: 'Fee (taken from the seller\'s share)', consentTitle: 'Before you use this payment method', consentAll: 'Tick every item', register: 'Register my wallet', registerNote: 'One signature in your wallet. It moves no money.', reconsent: 'Agree to the updated terms',
       offer: 'Agree to these terms', pay: 'Pay', cancelReservation: 'Cancel the reservation', deliver: 'Mark as delivered', release: 'Accept and pay the seller', reject: 'Ask for a revision', reclaim: 'Take the money back (not delivered in time)', refund: 'Refund the buyer in full', dispute: 'Raise an objection', extend: 'Extend the delivery date', proposeSplit: 'Propose a split', acceptSplit: 'Accept the proposed split',
       splitAmount: 'Amount to the seller', extendDays: 'Days to add', reservedUntil: 'Reserved until {at}: the payment is made when the tokens reach your wallet.', deliverBy: 'Deliver by {at}', reviewEnds: 'Review ends {at}: after that the seller is paid.', proposal: 'Proposed: {amount} to the seller.',
       confirm: { release: 'The money goes to the seller. This cannot be undone.', reclaim: 'All the money returns to you. This cannot be undone.', refund: 'All the money returns to the buyer. This cannot be undone.', acceptSplit: 'The money is split as proposed. This cannot be undone.' },
@@ -2197,7 +2197,7 @@
     },
     ja: {
       status: { awaiting_offer: '受け手の同意待ち', offered: '支払い待ち', reserved: '支払いを予約中', opening: '支払っています…', funded: '入金済み・納品待ち', delivered: '納品済み・確認中', closed: '終わりました', expired: '期限切れ', cancelled: '取り消し' },
-      fee: '手数料（受け手の受け取りから引かれます）', consentTitle: 'この払い方を使う前に', consentAll: 'すべてに印を付けてください', register: '財布を登録する', registerNote: '財布で 1 回署名します。お金は動かず、ガス代もかかりません。', reconsent: '新しい確認事項に同意する',
+      fee: '手数料（受け手の受け取りから引かれます）', consentTitle: 'この払い方を使う前に', consentAll: 'すべてに印を付けてください', register: '財布を登録する', registerNote: '財布で 1 回署名します。お金は動きません。', reconsent: '新しい確認事項に同意する',
       offer: 'この条件に同意する', pay: '支払う', cancelReservation: '予約を取り消す', deliver: '納品した', release: '検収して支払う', reject: '差し戻す', reclaim: '取り戻す（納期までに納品なし）', refund: '全額を返す', dispute: '異議を出す', extend: '納期を延ばす', proposeSplit: '分け方を申し出る', acceptSplit: '申し出を承諾する',
       splitAmount: '受け手へ渡す額', extendDays: '延ばす日数', reservedUntil: '{at} まで予約しています。財布に届いた時点で支払われます。', deliverBy: '納期: {at}', reviewEnds: '確認の期限: {at}（過ぎると受け手に支払われます）', proposal: '申し出: 受け手へ {amount}',
       confirm: { release: 'お金が受け手へ送られます。取り消せません。', reclaim: 'お金が全額あなたへ戻ります。取り消せません。', refund: 'お金が全額、払い手へ戻ります。取り消せません。', acceptSplit: '申し出のとおりに分けます。取り消せません。' },

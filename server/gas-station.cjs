@@ -11,7 +11,7 @@
 //     One per wallet, a few per client address a day, and a total per day: a stranger gains a few yen at most.
 //   - After that only wallets that send payments which pay the fee to `feeRecipient` are topped up, when they run low
 //     (`low`), back to `target`. What a wallet may be given in total is bounded by the payments it sent
-//     (`perPayment` each, on top of the seed), so nobody is given more than their payments' fees cover.
+//     (`perPayment` each, on top of the seed): about the gas those payments cost, and no more.
 //   - Addresses `screen` refuses (sanctions lists) are never sent anything.
 // It is a subsidy, not an exchange: nothing is owed for a fee, and the operator may stop at any time.
 "use strict";

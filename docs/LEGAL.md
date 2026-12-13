@@ -26,7 +26,7 @@ When a shop hands goods over at the signature, before the tokens arrive, it is s
 
 ### The per-payment fee
 
-The default fee (1 JPYC per payment to the maintainers, once they publish an address) is paid on chain by the splitter contract out of the shop's receipts. Questions to settle before turning it on with real money: whether receiving it makes the recipient an intermediary or payment-service provider where they are (in Japan: the Payment Services Act), how the recipient books and taxes many small receipts, and what the shop must disclose about it. Not yet reviewed by a lawyer.
+The default fee on Polygon (5 JPYC per payment to the maintainer's address) is paid on chain by the splitter contract out of the shop's receipts, in the same transaction as the payment. The maintainer never receives the payment itself. The maintainer's gas station gives the chain's coin to shops' gas wallets for free: no fee is owed for it, the fee is the same whether a shop uses it or not, and it never touches a payment. Questions to settle before turning it on with real money: whether receiving it makes the recipient an intermediary or payment-service provider where they are (in Japan: the Payment Services Act), how the recipient books and taxes many small receipts, and what the shop must disclose about it. Not yet reviewed by a lawyer.
 
 ### Payment links, gift links and the public relay
 

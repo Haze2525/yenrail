@@ -33,7 +33,7 @@ const DAY = 86400000;
 
 // The shop's catalogue. Prices live on the server; the browser only names a product.
 const PRODUCTS = [
-  { id: "voice-pack", title: "Voice sample pack (30 lines)", titleJa: "ボイスサンプル集（30 本）", price: "1200" },
+  { id: "voice-pack", title: "Online course video (60 min)", titleJa: "オンライン講座の動画（60 分）", price: "1200" },
   { id: "bgm", title: "Loopable BGM, 3 tracks", titleJa: "ループ BGM 3 曲", price: "800" },
   { id: "tip", title: "Tip", titleJa: "投げ銭", price: "100" },
 ];
@@ -89,7 +89,7 @@ async function main() {
   const checkout = createCheckout({
     payee: shop, token: await token.getAddress(), tokenName: "JPY Coin", tokenVersion: "1", decimals: 18, chainId, symbol: "JPYC",
     provider, gasWallet,
-    splitter: await splitter.getAddress(), fee: "1", feeRecipient: project,
+    splitter: await splitter.getAddress(), fee: "5", feeRecipient: project,
     relays: [accounts[6]], // the demo's relay (below): its 1 JPYC on a payment link is a fee, not a shortfall
     store, apiKey: API_KEY, shopName: "Voice shop (demo)", walletUrl: WALLET_URL,
     redeem: { wallet: shop }, // the "Back to yen" page: the shop's wallet is the one registered at JPYC EX
@@ -116,7 +116,7 @@ async function main() {
 
   // The passkey wallet's host: the static wallet, its settings, a read-only view of the chain, and a public relay.
   const relaySigner = await provider.getSigner(6); // pays gas for wallet payments, receives 1 JPYC for each
-  const relay = createPayRelay({ signer: relaySigner, splitter: await splitter.getAddress(), token: await token.getAddress(), symbol: "JPYC", decimals: 18, minFee: "1" });
+  const relay = createPayRelay({ signer: relaySigner, splitter: await splitter.getAddress(), token: await token.getAddress(), symbol: "JPYC", decimals: 18, minFee: "5" });
   const walletConfig = {
     name: "Demo wallet", chainId, rpcUrl: "/rpc", relayUrl: "/relay", buyUrl: "https://jpyc.co.jp/", historyBlocks: 100000, demoFaucet: "/faucet",
     tokens: [{ address: await token.getAddress(), symbol: "JPYC", name: "JPY Coin", version: "1", decimals: 18 }],
@@ -138,7 +138,7 @@ async function main() {
   const hosted = createHosted({
     origin: CONSOLE_URL, rpName: "yenrail (demo)",
     chain: { provider, chainId, token: await token.getAddress(), tokenName: "JPY Coin", tokenVersion: "1", decimals: 18, symbol: "JPYC", splitter: await splitter.getAddress(), historyBlocks: 100000 },
-    gasWallet: await provider.getSigner(7), fee: "1", feeRecipient: project, walletUrl: WALLET_URL,
+    gasWallet: await provider.getSigner(7), fee: "5", feeRecipient: project, walletUrl: WALLET_URL,
     billing: { payee: operator, seatPrice: "500", trialDays: 14, trialSeats: 5, graceDays: 7 },
     allowPrivateWebhooks: true, now: () => Date.now() + demoOffset,
   });

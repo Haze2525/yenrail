@@ -91,6 +91,9 @@ async function main() {
     fs.writeFileSync(list, frames.map((f) => `file '${f.file.split(path.sep).join("/")}'\nduration ${f.hold}`).join("\n") + `\nfile '${frames[frames.length - 1].file.split(path.sep).join("/")}'\n`);
     const gif = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", list, "-vf", "split[a][b];[a]palettegen=max_colors=64[p];[b][p]paletteuse=dither=none", "-loop", "0", path.join(OUT, "register.gif")]);
     if (gif.status !== 0) throw new Error("ffmpeg: " + gif.stderr);
+    // the same frames as a video for social posts (H.264, 1280x720, white around the frames)
+    const mp4 = spawnSync("ffmpeg", ["-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", list, "-vf", "scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2:color=white,fps=30,format=yuv420p", "-c:v", "libx264", "-preset", "slow", "-crf", "18", "-movflags", "+faststart", path.join(OUT, "register.mp4")]);
+    if (mp4.status !== 0) throw new Error("ffmpeg: " + mp4.stderr);
 
     // the dashboard, with the demo's two months of sales
     const dash = await (await browser.newContext({ locale: "ja-JP", viewport: { width: 1280, height: 800 } })).newPage();
@@ -98,7 +101,7 @@ async function main() {
     await dash.locator("[data-focus='nav:refunds']").waitFor({ timeout: 30000 });
     await sleep(2500);
     await dash.screenshot({ path: path.join(OUT, "dashboard.png") });
-    console.log("wrote docs/img/register.gif and docs/img/dashboard.png");
+    console.log("wrote docs/img/register.gif, docs/img/register.mp4 and docs/img/dashboard.png");
   } finally {
     if (browser) await browser.close();
     if (process.platform === "win32") spawnSync("taskkill", ["/pid", String(demo.pid), "/T", "/F"], { stdio: "ignore" });
