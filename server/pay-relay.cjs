@@ -183,10 +183,25 @@ function createPayRelay(o) {
     try {
       await splitter.pay.staticCall(p, a);
     } catch (e) {
+      // the same signature used before (sent, its reply lost on the way; or cancelled): say so, not "refused"
+      const nonce = ethers.keccak256(ethers.AbiCoder.defaultAbiCoder().encode(["address", "bytes32", "address", "uint256"], [payee, b.ref, feeRecipient, fee]));
+      const used = await new ethers.Contract(t.address, TOKEN_ABI, provider).authorizationState(payer, nonce).catch(() => false);
+      if (used) throw new PayRelayError("already_used", "This signature was already used: the payment went through, or it was cancelled. Check the shop's screen or the wallet's history before paying again", 409);
       throw new PayRelayError("rejected", "This payment would fail on chain (balance, signature or token): " + reasonOf(e), 422);
     }
-    const receipt = await send(async () => (await splitter.pay(p, a)).wait(confirmations));
-    if (!receipt || receipt.status !== 1) throw new PayRelayError("tx_failed", "The transaction failed", 502);
+    const hash = await send(async () => (await splitter.pay(p, a)).hash);
+    // a node may fail to answer about a transaction that is on its way: ask again for a while instead of failing
+    let receipt = null;
+    for (let i = 0; i < (o.sentTries ?? 45); i++) {
+      try {
+        const r = await provider.getTransactionReceipt(hash);
+        if (r && (confirmations <= 1 || (await provider.getBlockNumber()) - r.blockNumber + 1 >= confirmations)) receipt = r;
+      } catch (e) { /* ask again */ }
+      if (receipt) break;
+      await new Promise((ok) => setTimeout(ok, o.sentWaitMs ?? 2000));
+    }
+    if (!receipt) return { txHash: hash, pending: true };
+    if (receipt.status !== 1) throw new PayRelayError("tx_failed", "The transaction failed", 502);
     const ev = receipt.logs.map((l) => (same(l.address, splitterAddress) ? splitter.interface.parseLog(l) : null)).find((x) => x && x.name === "Paid");
     return { txHash: receipt.hash, blockNumber: receipt.blockNumber, feePaid: ev ? ev.args.feePaid.toString() : "0" };
   }

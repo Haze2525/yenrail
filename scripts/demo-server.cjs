@@ -12,7 +12,7 @@ const ROOT = path.join(__dirname, "..");
 const PORT = Number(process.env.PORT || 4173);
 const HOST = process.env.HOST || "127.0.0.1"; // to open it from a phone use HOST=0.0.0.0 (same Wi-Fi only)
 const AMOY_RPCS = ["https://polygon-amoy-bor-rpc.publicnode.com", "https://polygon-amoy.drpc.org", "https://rpc-amoy.polygon.technology"];
-const POLYGON_RPCS = [process.env.POLYGON_RPC, "https://polygon.drpc.org", "https://polygon-bor-rpc.publicnode.com"].filter(Boolean);
+const POLYGON_RPCS = [process.env.POLYGON_RPC, "https://polygon.gateway.tenderly.co", "https://polygon.drpc.org"].filter(Boolean);
 const CHAIN_PORT = Number(process.env.CHAIN_PORT || 8546);
 const RPC = `http://127.0.0.1:${CHAIN_PORT}`;
 const HARDHAT = path.join(ROOT, "node_modules", "hardhat", "internal", "cli", "cli.js");

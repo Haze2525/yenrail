@@ -261,6 +261,7 @@ function createCheckout(input) {
   /** What the browser may see: everything it needs to sign, nothing else. */
   const publicView = (inv) => ({
     id: inv.id, amount: inv.amount, memo: inv.memo, status: inv.status, expiresAt: inv.expiresAt, txHash: inv.txHash || null,
+    sending: inv.status !== "paid" && inv.sentTx ? inv.sentTx : null, // sent, not yet read back from the chain
     payee: payeeOf(inv), token: o.token, tokenName: o.tokenName, tokenVersion: o.tokenVersion, decimals: o.decimals, chainId: Number(o.chainId),
     symbol: o.symbol || "", gasless: !!o.gasWallet,
     // a buyer with no tokens yet may sign now; the payment runs by itself when the tokens arrive
@@ -389,11 +390,48 @@ function createCheckout(input) {
     return execute(inv, body.payer, validBefore, body.sig || {});
   }
 
+  // Once a transaction is sent, a node may fail to answer about it (a limit, a timeout, a node switched off) although
+  // it is on its way. Asking again for a while, instead of reporting a failure, keeps a payment that went through
+  // from looking like one that did not (seen on Polygon on 2026-12-14: paid on chain, "refused" on the buyer's screen).
+  const sentTries = Math.max(1, Math.floor(o.sentTries ?? 45));
+  const sentWaitMs = o.sentWaitMs ?? 2000;
+  const pause = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  async function untilMined(read, tries = sentTries) {
+    let last = { ok: false, reason: "unreachable" };
+    for (let i = 0; i < tries; i++) {
+      try {
+        const r = await read();
+        if (r.ok || !(r.reason === "not_found" || r.pending)) return r;
+        last = r;
+      } catch (e) {
+        if (e instanceof CheckoutError) throw e;
+        last = { ok: false, reason: "unreachable" };
+      }
+      if (i < tries - 1) await pause(sentWaitMs);
+    }
+    return Object.assign({}, last, { ok: false, pending: true });
+  }
+  /** A payment this server sent for the invoice: paid (the invoice), still on its way (null), or failed (throws, and forgets it). */
+  async function finishSent(inv, txHash, tries) {
+    const r = await untilMined(() => checkTx(inv, txHash, true), tries);
+    if (r.ok) return markPaid(inv, txHash, r.payer, r.feePaid);
+    if (r.pending) return null;
+    inv.sentTx = null;
+    await store.set(inv.id, inv);
+    throw new CheckoutError("not_paid", "The transaction did not pay the invoice: " + r.reason, 502);
+  }
+
   /** Send a signed payment from the gas wallet, read it back from the chain, and mark the invoice paid. */
   async function execute(inv, payer, validBefore, sig) {
     if (busy.has(inv.id)) throw new CheckoutError("in_progress", "A payment for this invoice is already being sent", 409);
     busy.add(inv.id);
     try {
+      // sent before (the reply was lost on the way): that transaction is the payment; never send a second one for it
+      if (inv.sentTx) {
+        const done = await finishSent(inv, inv.sentTx);
+        if (done) return done;
+        throw new CheckoutError("pending", "The payment was sent and is waiting for the chain: " + inv.sentTx, 409);
+      }
       // Everything except the signature comes from the invoice. A signature for any other recipient, amount or nonce fails here.
       const value = ethers.parseUnits(inv.amount, o.decimals);
       const fn = split ? splitterWrite.pay : tokenWrite.transferWithAuthorization;
@@ -406,17 +444,15 @@ function createCheckout(input) {
         counters.rejected++;
         throw new CheckoutError("rejected", "The token refused the payment (signature, balance or expiry)");
       }
-      const run = queue.then(async () => {
-        const tx = await fn(...args);
-        await tx.wait(confirmations);
-        return tx.hash;
-      });
+      const run = queue.then(async () => (await fn(...args)).hash);
       queue = run.catch(() => {});
       const txHash = await run;
       inv.payer = ethers.getAddress(payer);
-      const r = await checkTx(inv, txHash, true);
-      if (!r.ok) throw new CheckoutError("not_paid", "The transaction did not pay the invoice: " + r.reason, 502);
-      return await markPaid(inv, txHash, r.payer, r.feePaid);
+      inv.sentTx = txHash;
+      await store.set(inv.id, inv);
+      const done = await finishSent(inv, txHash);
+      if (done) return done;
+      throw new CheckoutError("pending", "The payment was sent and is waiting for the chain: " + txHash, 409);
     } finally {
       busy.delete(inv.id);
     }
@@ -468,6 +504,13 @@ function createCheckout(input) {
   /** A reserved invoice: pay it if the buyer's tokens have arrived; drop the reservation if it lapsed or was cancelled. */
   async function settle(id) {
     const inv = await load(id);
+    if (inv.status === "open" && inv.sentTx && !busy.has(inv.id)) {
+      try {
+        return (await finishSent(inv, inv.sentTx, 1)) || inv;
+      } catch (e) {
+        return inv; // it failed on chain: the invoice is open again (finishSent forgot the transaction)
+      }
+    }
     if (inv.status !== "reserved" || !inv.reservation) return inv;
     reserved.add(inv.id);
     const { validBefore, sig } = inv.reservation;
@@ -483,7 +526,7 @@ function createCheckout(input) {
     try {
       return await execute(inv, inv.payer, BigInt(validBefore), sig);
     } catch (e) {
-      if (e instanceof CheckoutError && (e.code === "rejected" || e.code === "in_progress")) return inv; // try again later
+      if (e instanceof CheckoutError && (e.code === "rejected" || e.code === "in_progress" || e.code === "pending")) return inv; // try again later
       throw e;
     }
   }
@@ -870,6 +913,18 @@ function createCheckout(input) {
     if (confirmations > 1 && (await provider.getBlockNumber()) - receipt.blockNumber + 1 < confirmations) return { ok: false, reason: "confirmations", pending: true };
     return { ok: true, blockNumber: receipt.blockNumber };
   }
+  /** A refund this server sent: refunded (its view), still on its way (null), or failed (throws, and forgets it). */
+  async function finishRefund(f, txHash, tries) {
+    const r = await untilMined(() => refundTransfer(f, txHash, false), tries);
+    if (r.ok) {
+      await store0.set("rtx_" + txHash.toLowerCase(), { id: "rtx_" + txHash.toLowerCase(), refundId: f.id });
+      return await markRefunded(f, txHash);
+    }
+    if (r.pending) return null;
+    f.sentTx = null;
+    await store.set(f.id, f);
+    throw new CheckoutError("not_refunded", "The transaction did not carry the refund: " + r.reason, 502);
+  }
   /** The shop's wallet signed the refund (refund.sign, EIP-712); the gas wallet sends it. body: { signature } or { sig: { v, r, s } } */
   async function submitRefund(id, body) {
     if (!tokenWrite) throw new CheckoutError("no_gas_wallet", "This server has no gas wallet; send the refund from your wallet and confirm it");
@@ -892,6 +947,11 @@ function createCheckout(input) {
     if (refundBusy.has(f.id)) throw new CheckoutError("in_progress", "This refund is already being sent", 409);
     refundBusy.add(f.id);
     try {
+      if (f.sentTx) {
+        const done = await finishRefund(f, f.sentTx);
+        if (done) return done;
+        throw new CheckoutError("pending", "The refund was sent and is waiting for the chain: " + f.sentTx, 409);
+      }
       const m = typed.message;
       const args = [m.from, m.to, m.value, 0, m.validBefore, m.nonce, sig.v, sig.r, sig.s];
       try {
@@ -899,17 +959,14 @@ function createCheckout(input) {
       } catch (e) {
         throw new CheckoutError("rejected", "The token refused the refund (the from address may not hold enough; give another from, or send it yourself and confirm)");
       }
-      const run = queue.then(async () => {
-        const tx = await tokenWrite.transferWithAuthorization(...args);
-        await tx.wait(confirmations);
-        return tx.hash;
-      });
+      const run = queue.then(async () => (await tokenWrite.transferWithAuthorization(...args)).hash);
       queue = run.catch(() => {});
       const txHash = await run;
-      const r = await refundTransfer(f, txHash, false);
-      if (!r.ok) throw new CheckoutError("not_refunded", "The transaction did not carry the refund: " + r.reason, 502);
-      await store0.set("rtx_" + txHash.toLowerCase(), { id: "rtx_" + txHash.toLowerCase(), refundId: f.id });
-      return await markRefunded(f, txHash);
+      f.sentTx = txHash;
+      await store.set(f.id, f);
+      const done = await finishRefund(f, txHash);
+      if (done) return done;
+      throw new CheckoutError("pending", "The refund was sent and is waiting for the chain: " + txHash, 409);
     } finally {
       refundBusy.delete(f.id);
     }
@@ -1053,6 +1110,18 @@ function createCheckout(input) {
     return view;
   }
   /** The registered wallet signed (redemption.sign, EIP-712); the gas wallet sends it. body: { signature } or { sig: { v, r, s } } */
+  /** A transfer to JPYC EX this server sent: sent (its view), still on its way (null), or failed (throws, and forgets it). */
+  async function finishRedeem(f, txHash, tries) {
+    const r = await untilMined(() => redeemTransfer(f, txHash), tries);
+    if (r.ok) {
+      await store0.set("dtx_" + txHash.toLowerCase(), { id: "dtx_" + txHash.toLowerCase(), redemptionId: f.id });
+      return await markRedeemSent(f, txHash);
+    }
+    if (r.pending) return null;
+    f.sentTx = null;
+    await store.set(f.id, f);
+    throw new CheckoutError("not_sent", "The transaction did not carry the transfer: " + r.reason, 502);
+  }
   async function submitRedemption(id, body) {
     const f = await loadRedemption(id);
     if (f.status === "sent") return redeemView(f);
@@ -1074,6 +1143,11 @@ function createCheckout(input) {
     if (redeemBusy.has(f.id)) throw new CheckoutError("in_progress", "This redemption is already being sent", 409);
     redeemBusy.add(f.id);
     try {
+      if (f.sentTx) {
+        const done = await finishRedeem(f, f.sentTx);
+        if (done) return done;
+        throw new CheckoutError("pending", "The transfer was sent and is waiting for the chain: " + f.sentTx, 409);
+      }
       const m = typed.message;
       const args = [m.from, m.to, m.value, 0, m.validBefore, m.nonce, sig.v, sig.r, sig.s];
       try {
@@ -1081,17 +1155,14 @@ function createCheckout(input) {
       } catch (e) {
         throw new CheckoutError("rejected", "The token refused the transfer (the registered wallet may not hold enough)");
       }
-      const run = queue.then(async () => {
-        const tx = await tokenWrite.transferWithAuthorization(...args);
-        await tx.wait(confirmations);
-        return tx.hash;
-      });
+      const run = queue.then(async () => (await tokenWrite.transferWithAuthorization(...args)).hash);
       queue = run.catch(() => {});
       const txHash = await run;
-      const r = await redeemTransfer(f, txHash);
-      if (!r.ok) throw new CheckoutError("not_sent", "The transaction did not carry the transfer: " + r.reason, 502);
-      await store0.set("dtx_" + txHash.toLowerCase(), { id: "dtx_" + txHash.toLowerCase(), redemptionId: f.id });
-      return await markRedeemSent(f, txHash);
+      f.sentTx = txHash;
+      await store.set(f.id, f);
+      const done = await finishRedeem(f, txHash);
+      if (done) return done;
+      throw new CheckoutError("pending", "The transfer was sent and is waiting for the chain: " + txHash, 409);
     } finally {
       redeemBusy.delete(f.id);
     }
@@ -1278,11 +1349,30 @@ function createCheckout(input) {
       return S.presentPayment(invoiceRow(await cancelInvoice(id)), shopView);
     },
     createRefund, submitRefund, confirmRefund, cancelRefund,
-    refund: async (id) => refundView(await loadRefund(id)),
+    refund: async (id) => {
+      const f = await loadRefund(id);
+      // sent by this server, not yet read back: read it now (the dashboard asks again until it is done)
+      if (f.status === "open" && f.sentTx && !refundBusy.has(f.id)) {
+        try {
+          const done = await finishRefund(f, f.sentTx, 1);
+          if (done) return done;
+        } catch (e) { /* failed on chain: open again */ }
+      }
+      return refundView(f);
+    },
     refunds: async (q = {}) => S.listRefunds((await ledger()).refunds.map((f) => Object.assign({}, f, { status: refundNow(f), sign: null })), q, shopView),
     refundsCsv: async (q = {}) => S.refundsCsv((await ledger()).refunds.map((f) => Object.assign({}, f, { status: refundNow(f) })), q, shopView),
     redeemable, createRedemption, submitRedemption, confirmRedemption, cancelRedemption,
-    redemption: async (id) => redeemView(await loadRedemption(id)),
+    redemption: async (id) => {
+      const f = await loadRedemption(id);
+      if (f.status === "open" && f.sentTx && !redeemBusy.has(f.id)) {
+        try {
+          const done = await finishRedeem(f, f.sentTx, 1);
+          if (done) return done;
+        } catch (e) { /* failed on chain: open again */ }
+      }
+      return redeemView(f);
+    },
     async redemptions(q = {}) {
       needRedeem();
       return S.listRedemptions((await listOf("rdm_")).map((f) => Object.assign({}, f, { status: redeemNow(f), sign: null })), q, shopView);

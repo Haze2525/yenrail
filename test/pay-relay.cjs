@@ -82,7 +82,7 @@ describe("Public relay and passkey wallet", () => {
     it("the same signed payment is paid once", async () => {
       const b = await body(alice, { payee: shop.address, total: yen(100) });
       await relay.pay(b);
-      expect(await code(relay.pay(b))).to.equal("rejected");
+      expect(await code(relay.pay(b))).to.equal("already_used"); // sent again (a lost reply): said plainly, nothing moves
       expect(await token.balanceOf(shop.address)).to.equal(yen(99));
     });
 
@@ -106,7 +106,7 @@ describe("Public relay and passkey wallet", () => {
       expect(await token.authorizationState(alice.address, nonce)).to.equal(true);
       expect(await code(relay.cancel({ token: token.target, authorizer: alice.address, nonce, sig }))).to.equal("already_used");
       // a payment signed with that nonce can no longer run
-      expect(await code(relay.pay(await body(alice, { payee: shop.address, total: yen(100), ref })))).to.equal("rejected");
+      expect(await code(relay.pay(await body(alice, { payee: shop.address, total: yen(100), ref })))).to.equal("already_used");
     });
 
     it("sends only so many cancellations a day in all, whoever signs them (each costs the relay gas and carries no fee)", async () => {
@@ -257,7 +257,7 @@ describe("Public relay and passkey wallet", () => {
       const r = W.route(new URL(url).hash);
       expect(r).to.include({ name: "pay", to: shop.address, amount: "800", memo: "Commission", id: "a1b2" });
       await relay.pay(await body(alice, { payee: shop.address, total: yen(800), ref: W.linkRef(r.id, 0) }));
-      expect(await code(relay.pay(await body(alice, { payee: shop.address, total: yen(800), ref: W.linkRef(r.id, 0) })))).to.equal("rejected");
+      expect(await code(relay.pay(await body(alice, { payee: shop.address, total: yen(800), ref: W.linkRef(r.id, 0) })))).to.equal("already_used");
       await relay.pay(await body(alice, { payee: shop.address, total: yen(800), ref: W.linkRef(r.id, 1) }));
       expect(await token.balanceOf(shop.address)).to.equal(yen(1598));
     });

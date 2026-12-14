@@ -22,7 +22,7 @@ const ROOT = path.join(__dirname, "..");
 const PROXY = "0x4e59b44847b379578588920cA78FbF26c0B4956C";
 const CHAIN = Number(process.env.CHAIN_ID || 137);
 const NAMES = { 137: "Polygon", 80002: "Polygon Amoy", 31337: "local chain" };
-const RPCS = (process.env.RPC_URL || (CHAIN === 137 ? "https://polygon-bor-rpc.publicnode.com,https://polygon.drpc.org,https://polygon-rpc.com" : CHAIN === 80002 ? "https://polygon-amoy-bor-rpc.publicnode.com,https://polygon-amoy.drpc.org" : "http://127.0.0.1:8545")).split(",");
+const RPCS = (process.env.RPC_URL || (CHAIN === 137 ? "https://polygon.gateway.tenderly.co,https://polygon.drpc.org" : CHAIN === 80002 ? "https://polygon-amoy-bor-rpc.publicnode.com,https://polygon-amoy.drpc.org" : "http://127.0.0.1:8545")).split(",");
 const KEY_FILE = process.env.KEY_FILE || path.join(os.homedir(), "yenrail-deployer.key");
 const CONTRACTS = ["PaySplitter", "Subscriptions"];
 

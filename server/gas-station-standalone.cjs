@@ -13,6 +13,7 @@
 const fs = require("node:fs");
 const http = require("node:http");
 const { ethers } = require("ethers");
+const { FailoverProvider } = require("./rpc.cjs");
 const Yenrail = require("../sdk/yenrail.js");
 const { createGasStation } = require("./gas-station.cjs");
 const { PROJECT_FEE } = require("./checkout.cjs");
@@ -29,7 +30,7 @@ async function createGasStationStandalone(env = process.env, opts = {}) {
   if (!provider) {
     const urls = need("RPC_URL").split(",").map((s) => s.trim()).filter(Boolean);
     const one = (u) => new ethers.JsonRpcProvider(u, chainId, { staticNetwork: true, cacheTimeout: -1 });
-    provider = urls.length > 1 ? new ethers.FallbackProvider(urls.map((u, i) => ({ provider: one(u), priority: i + 1, weight: 1, stallTimeout: 2000 })), chainId, { quorum: 1 }) : one(urls[0]);
+    provider = urls.length > 1 ? new FailoverProvider(urls, chainId) : one(urls[0]); // server/rpc.cjs: a refused call goes to the next node
   }
   const signer = opts.signer || new ethers.Wallet(fs.readFileSync(need("STATION_KEY_FILE"), "utf8").trim(), provider);
   const onProject = PROJECT_FEE.chains.includes(chainId) || chainId === 80002; // Amoy has the contracts at the same addresses

@@ -18,6 +18,7 @@ const PRIVATE = [
   /^SUMMARY\.ja\.md$/,
   /^docs\/PRODUCTION\.ja\.md$/,
   /^docs\/GAS-STATION-VM\.ja\.md$/,
+  /^docs\/outreach\//,
   /^[^/]+\.png$/,
   /^[^/]+\.log$/,
   /^reports\/console\//,

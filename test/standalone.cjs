@@ -179,7 +179,7 @@ describe("Standalone checkout server", () => {
     const s = await createStandalone(envFor({ API_KEY: "", API_KEY_FILE: path.join(d, "api") }), { provider: ethers.provider, gasWallet: gas, log: () => {} });
     await s.stop();
     const c = chainFromEnv({ RPC_URL: "https://a.example, https://b.example", GAS_WALLET_KEY: "0x" + "11".repeat(32), PAYEE: shop.address }, { feeOptional: true });
-    expect(c.provider).to.be.instanceOf(ethers.FallbackProvider);
+    expect(c.provider).to.be.instanceOf(require("../server/rpc.cjs").FailoverProvider);
     expect(c.rpcUrl).to.equal("https://a.example");
     expect(() => chainFromEnv({ RPC_URL: "https://a.example", GAS_WALLET_KEY: "not-a-key", PAYEE: shop.address }, { feeOptional: true })).to.throw(/not a private key/);
   });

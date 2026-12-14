@@ -110,6 +110,8 @@
       "The signature has expired": "署名の期限が切れています",
       "Token transfer failed": "通貨の送金に失敗しました",
       "Invalid terms": "条件が正しくありません",
+      "This wallet is the shop's own. Pay from another wallet": "このウォレットはお店のものです。別のウォレットから払ってください",
+      "This signature was already used: the payment went through, or it was cancelled. Check the shop's screen or the wallet's history before paying again": "この署名はもう使われています（支払いが済んだか、取り消されています）。もう一度払う前に、お店の画面かウォレットの履歴を見てください",
       "Invalid signature": "署名が正しくありません",
       "The transaction would revert": "取引が通りませんでした",
       "No account available": "アカウントがありません",
@@ -720,7 +722,7 @@
       const fee = parseUnits(input.fee == null ? '0' : input.fee, dec);
       if (total <= 0n || fee > total || (fee > 0n && !isAddr(input.feeRecipient || ''))) throw new EscrowError('bad_params', 'Invalid terms');
       addrWord(input.payee);
-      if (sameAddr(input.payee, payer)) throw new EscrowError('bad_params', 'Invalid terms');
+      if (sameAddr(input.payee, payer)) throw new EscrowError('bad_params', "This wallet is the shop's own. Pay from another wallet");
       const ref = refOf(input.orderId == null ? '' : input.orderId);
       const validBefore = (await now()) + Math.round((input.validMinutes == null ? 30 : input.validMinutes) * 60);
       const parts = [[input.payee, total - fee]];
@@ -777,7 +779,8 @@
       const payer = await connect();
       const total = parseUnits(input.amount, dec);
       const fee = parseUnits(input.fee == null ? '0' : input.fee, dec);
-      if (total <= 0n || fee >= total || (fee > 0n && !isAddr(input.feeRecipient || '')) || sameAddr(input.payee, payer)) throw new EscrowError('bad_params', 'Invalid terms');
+      if (total <= 0n || fee >= total || (fee > 0n && !isAddr(input.feeRecipient || ''))) throw new EscrowError('bad_params', 'Invalid terms');
+      if (sameAddr(input.payee, payer)) throw new EscrowError('bad_params', "This wallet is the shop's own. Pay from another wallet");
       const feeRecipient = fee > 0n ? input.feeRecipient : ZERO;
       const ref = refOf(input.orderId == null ? '' : input.orderId);
       const validBefore = (await now()) + Math.round((input.validMinutes == null ? 30 : input.validMinutes) * 60);
@@ -1285,7 +1288,7 @@
    *         yenGuide? (JPYC: a buyer short of JPYC is shown how to get exactly what is missing with yen at JPYC EX; false hides it, a string is another URL) }
    */
   const CHECKOUT_LABELS = {
-    en: { pay: 'Pay with wallet', passkey: 'Pay with passkey', walletApp: 'Pay with a wallet app', passkeyNote: 'No app needed: pay with your fingerprint, face or PIN.', to: 'To', paid: 'Paid', expired: 'This invoice has expired', cancelled: 'This invoice was cancelled', receipt: 'Receipt', connect: 'Connecting to your wallet…', sign: 'Confirm in your wallet…',
+    en: { sending: 'Payment sent. Waiting for the network to record it…', pay: 'Pay with wallet', passkey: 'Pay with passkey', walletApp: 'Pay with a wallet app', passkeyNote: 'No app needed: pay with your fingerprint, face or PIN.', to: 'To', paid: 'Paid', expired: 'This invoice has expired', cancelled: 'This invoice was cancelled', receipt: 'Receipt', connect: 'Connecting to your wallet…', sign: 'Confirm in your wallet…',
       send: 'Sending…', confirm: 'Confirming…', noFee: 'No fee. Paid straight to the shop.', noFeeSplit: 'Nothing added to the price. The shop is paid in the same transaction.', gasless: '', help: 'How to get ', short: 'Not enough balance: ', tx: 'Transaction',
       guide: ['Set up a wallet (MetaMask or another wallet app).', 'Get the token into that wallet (bank transfer; identity check the first time).', 'Come back to this page and pay.'], validUntil: 'This invoice is valid until ',
       reserve: 'Sign now, pay when it arrives', reserveNote: 'You can sign first. The payment runs by itself once the token reaches this wallet.',
@@ -1293,7 +1296,7 @@
       yenTitle: 'Get it with yen (JPYC EX, run by JPYC Inc.)', yenNeed: 'Short by {amount} JPYC (1 JPYC = 1 yen)',
       yenSteps: ['Open an account at JPYC EX (an identity check the first time).', "Register this wallet's address at JPYC EX:", 'Book {book} yen under 発行 (issue), then transfer exactly that amount from a bank account in your own name. A different amount or name, or a missed deadline, is not issued.', 'It reaches this wallet about {time} after the transfer is confirmed.'],
       yenMin: 'JPYC EX issues 3,000 yen or more at a time. What is left over stays in your wallet.', yenSplit: 'One issue is at most 1,000,000 yen: book it in parts.', yenOpen: 'Open JPYC EX', copy: 'Copy', copied: 'Copied', minutes: { short: '10 to 15 minutes', long: '15 to 25 minutes' } },
-    ja: { pay: 'ウォレットで支払い', passkey: 'パスキーで支払い', walletApp: 'ウォレットアプリで支払い', passkeyNote: 'アプリは要りません。指紋・顔・PIN で支払えます。', to: '宛先', paid: '支払い済み', expired: 'この請求は期限が切れました', cancelled: 'この請求は取り消されました', receipt: '領収書', connect: 'ウォレットにつないでいます…', sign: 'ウォレットで確認してください…',
+    ja: { sending: '支払いを送りました。ネットワークへの記録を待っています…', pay: 'ウォレットで支払い', passkey: 'パスキーで支払い', walletApp: 'ウォレットアプリで支払い', passkeyNote: 'アプリは要りません。指紋・顔・PIN で支払えます。', to: '宛先', paid: '支払い済み', expired: 'この請求は期限が切れました', cancelled: 'この請求は取り消されました', receipt: '領収書', connect: 'ウォレットにつないでいます…', sign: 'ウォレットで確認してください…',
       send: '送っています…', confirm: '確かめています…', noFee: '手数料なし。お店に直接届きます。', noFeeSplit: '上乗せなし。同じ取引の中でお店に届きます。', gasless: '', help: '手に入れ方: ', short: '残高が足りません: ', tx: '取引',
       guide: ['ウォレットを用意する（MetaMask などのアプリ）。', 'そのウォレットに通貨を入れる（銀行振込・初回は本人確認）。', 'このページに戻って払う。'], validUntil: 'この請求の期限: ',
       reserve: '先に署名', reserveNote: '先に署名だけ済ませられます。このウォレットに通貨が届いた時に、自動で支払われます。',
@@ -1617,6 +1620,9 @@
           kids.push(el('div', css.ok, L.reserved));
           kids.push(...(yenGuide() ? yenNodes() : guideNodes().slice(1)));
           kids.push(el('div', css.muted, L.reservedUntil + when(inv.reservedUntil || inv.expiresAt)));
+        } else if (inv.status === 'open' && inv.sending) {
+          // sent, not yet read back from the chain: no second payment button while it is on its way
+          kids.push(el('div', css.ok, L.sending));
         } else if (inv.status === 'paid') {
           kids.push(el('div', css.ok, L.paid));
           if (inv.txHash && o.explorer) {
@@ -1683,14 +1689,15 @@
     };
 
     // While an invoice is signed ahead, look now and then: the server pays it when the token arrives.
+    const waiting = (x) => !!x && (x.status === 'reserved' || (x.status === 'open' && !!x.sending));
     function watchReserved() {
-      if (poll || !inv || inv.status !== 'reserved') return;
+      if (poll || !waiting(inv)) return;
       poll = setInterval(async () => {
         try {
           const next = await api('GET', '/invoice/' + encodeURIComponent(inv.id));
-          if (next.status === inv.status) return;
+          if (next.status === inv.status && !!next.sending === !!inv.sending) return;
           inv = next;
-          if (inv.status !== 'reserved') {
+          if (!waiting(inv)) {
             clearInterval(poll);
             poll = null;
           }
@@ -1699,7 +1706,7 @@
         } catch (e) {
           /* keep looking */
         }
-      }, o.pollMs || 10000);
+      }, o.pollMs || (inv.sending ? 3000 : 10000));
     }
 
     async function pay(ahead, how) {
@@ -1756,6 +1763,17 @@
           watchReserved();
         }
       } catch (e) {
+        // the server may have sent the payment although its reply failed: read the invoice before showing an error
+        const now = inv && (await api('GET', '/invoice/' + encodeURIComponent(inv.id)).catch(() => null));
+        if (now && (now.status === 'paid' || waiting(now))) {
+          inv = now;
+          busy = false;
+          error = null;
+          render();
+          if (inv.status === 'paid' && o.onPaid) o.onPaid(inv);
+          watchReserved();
+          return;
+        }
         busy = false;
         error = e instanceof EscrowError ? e : new EscrowError('error', (e && e.message) || String(e));
         error.message = tr(error.message);

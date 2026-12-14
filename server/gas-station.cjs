@@ -94,7 +94,7 @@ function createGasStation(o) {
     const run = queue.then(async () => {
       if ((await provider.getBalance(await address())) < value + reserve) throw new GasStationError("station_low", "The gas station is out of funds for now", 503);
       const tx = await o.signer.sendTransaction({ to, value });
-      await tx.wait(1);
+      await tx.wait(1).catch(() => {}); // sent: a node that does not answer about it does not undo it (12-14: 500 for a seed that arrived)
       stats.sent += value;
       return tx.hash;
     });

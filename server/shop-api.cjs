@@ -335,6 +335,7 @@ function presentRefund(f, shop) {
     amount: f.amount, currency: shop.symbol, reason: f.reason || "", from: f.from, to: f.to,
     createdAt: iso(f.createdAt), expiresAt: iso(f.expiresAt), refundedAt: iso(f.refundedAt),
     txHash: f.txHash || null, explorerUrl: shop.explorer && f.txHash ? shop.explorer + f.txHash : null,
+    sending: f.status === "open" && f.sentTx ? f.sentTx : null, // sent by the server, not yet read back from the chain
     sign: f.sign || null,
   };
 }
@@ -362,6 +363,7 @@ function presentRedemption(f, shop) {
     from: f.from, to: f.to, reference: f.reference || "", deadline: iso(f.deadline),
     createdAt: iso(f.createdAt), expiresAt: iso(f.expiresAt), sentAt: iso(f.sentAt),
     txHash: f.txHash || null, explorerUrl: shop.explorer && f.txHash ? shop.explorer + f.txHash : null,
+    sending: f.status === "open" && f.sentTx ? f.sentTx : null, // sent by the server, not yet read back from the chain
     // what to check against the JPYC EX booking before signing, one line each
     check: f.status === "open" ? { to: f.to, amount: f.amount, from: f.from, deadline: iso(f.deadline) } : null,
     sign: f.sign || null,

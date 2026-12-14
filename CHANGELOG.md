@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- **A payment that went through is never reported as failed, and is never sent twice.** Found on the first payments on Polygon mainnet (2026-12-14): public nodes refused calls (an older block's state, log ranges, a node switched off), and ethers' `FallbackProvider` with quorum 1 gave up on the first refusal instead of asking the next node, so a paid invoice showed "The token refused the payment" on the buyer's screen. Now:
+  - `server/rpc.cjs` `FailoverProvider` (used for any `RPC_URL` with several nodes, also by the gas station): a call a node refuses goes to the next node; a revert, a low nonce or short funds are the chain's answer and come back as they are; a transaction the next node already has counts as sent.
+  - After sending a payment, a refund or a transfer to JPYC EX, the server keeps the transaction (`sentTx`) and reads it back for a while (`sentTries`, `sentWaitMs`) instead of failing on the first read. If it is still on its way, the call answers `pending` (409) and the invoice shows `sending`; the next look (`GET /invoice/:id`, the refund or redemption) finishes it, and a second submit never sends a second transaction.
+  - The relay (`server/pay-relay.cjs`) reads a sent payment back the same way, and a signature already used answers `already_used` with a plain message instead of `rejected`.
+  - The pay button reads the invoice before showing an error: paid shows paid, on its way shows "Payment sent. Waiting for the network…" without a second pay button. A wallet that is the shop's own gets a message that says so.
+  - The gas station no longer answers 500 for a first top-up that was sent.
+  - Node examples in the docs and scripts changed to nodes that answered on 2026-12-14; QUICKSTART says what free nodes limit.
+  - `test/send-resilience.cjs`: each case fails on the code before this change.
+
 - **The fee is 5 JPYC per payment on Polygon, and a shop no longer has to hold the chain's coin.** `server/gas-station.cjs` (`npx yenrail gas-station`) tops up the gas wallets of shops whose payments pay the fee: one small first top-up for a new wallet that asks, then top-ups when a wallet runs low, never more in total than its fee-paying payments allow (`perPayment` each). It only ever sends the chain's coin from its own wallet: it relays nobody's payment. Limits per client and per day, a reserve, a deny list. The standalone server makes its own gas wallet when none is given (`GAS_WALLET_FILE`) and asks the station at start (`GAS_STATION_URL`). Ran on Polygon Amoy: a server with nothing set about gas was seeded, sent a payment from its own gas wallet, and was topped up.
 
 - PaySplitter and Subscriptions are on Polygon mainnet at the same addresses as on Amoy (`0xe49916034ffe87Ad2F38CC651538297A2b91ED78`, `0xE7202B97A214D82E5579272956fB80966B8E9CEc`); the README lists them. The deployed code was checked against this repository.

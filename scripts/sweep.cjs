@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Move what the shop's receiving addresses hold to one address. Run it on the owner's machine.
 //
-//   node scripts/sweep.cjs --phrase phrase.txt --to 0xDEST --rpc https://polygon-rpc.com --gas-key gas.txt [--chain 137] [--count 200 | --gap 1000] [--min 1] [--dry-run]
+//   node scripts/sweep.cjs --phrase phrase.txt --to 0xDEST --rpc https://polygon.gateway.tenderly.co --gas-key gas.txt [--chain 137] [--count 200 | --gap 1000] [--min 1] [--dry-run]
 //
 // Each receiving address signs an EIP-3009 transfer of its whole balance to --to; the gas wallet (--gas-key, holding a
 // little of the chain's coin, no tokens) sends them, so the receiving addresses need no coin of their own.

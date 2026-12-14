@@ -8,6 +8,7 @@
 //   TOKEN, TOKEN_NAME, TOKEN_VERSION, DECIMALS   only for a token other than JPYC
 const { ethers } = require("ethers");
 const Yenrail = require("../sdk/yenrail.js");
+const { FailoverProvider } = require("./rpc.cjs");
 
 class ChainConfigError extends Error {}
 
@@ -32,8 +33,8 @@ function chainFromEnv(env = process.env, opts = {}) {
   const rpcUrl = rpcUrls[0];
   // no result cache: the gas wallet's next transaction must read a fresh count, also right after its last one
   const one = (u) => new ethers.JsonRpcProvider(u, chainId, { staticNetwork: true, cacheTimeout: -1 });
-  // with several nodes, each call goes to the first that answers (quorum 1): a node that is down does not stop the shop
-  const provider = opts.provider || (rpcUrls.length > 1 ? new ethers.FallbackProvider(rpcUrls.map((u, i) => ({ provider: one(u), priority: i + 1, weight: 1, stallTimeout: 2000 })), chainId, { quorum: 1 }) : one(rpcUrl));
+  // with several nodes, a call the first node refuses (down, a limit, an older block it does not keep) goes to the next
+  const provider = opts.provider || (rpcUrls.length > 1 ? new FailoverProvider(rpcUrls, chainId) : one(rpcUrl));
   let gasWallet = opts.gasWallet;
   // escrow (gasOptional): the buyer's own wallet opens the deal, so no gas wallet is needed
   if (!gasWallet && !(opts.gasOptional && !env.GAS_WALLET_KEY)) {
