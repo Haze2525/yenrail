@@ -3,7 +3,7 @@
 // in full: a webhook is a hint (its signature is checked, then the payment is read back over the API), never proof.
 defined('ABSPATH') || exit;
 
-class WC_Gateway_Yenrail_JPYC extends WC_Payment_Gateway
+class Yenrail_JPYC_Gateway extends WC_Payment_Gateway
 {
     const META_INVOICE = '_yenrail_invoice';
     const META_AMOUNT = '_yenrail_amount';
@@ -37,6 +37,7 @@ class WC_Gateway_Yenrail_JPYC extends WC_Payment_Gateway
             'endpoint' => ['title' => __('Checkout server URL', 'yenrail-jpyc'), 'type' => 'text', 'description' => __('Where buyers\' browsers reach the checkout server, e.g. https://pay.example.com/pay. Add this shop\'s origin to the server\'s PAY_ORIGINS.', 'yenrail-jpyc'), 'default' => ''],
             'api_endpoint' => ['title' => __('Server-to-server URL (optional)', 'yenrail-jpyc'), 'type' => 'text', 'description' => __('Only when this shop reaches the checkout server at another address (a private network). Empty: the URL above.', 'yenrail-jpyc'), 'default' => ''],
             'api_key' => ['title' => __('API key', 'yenrail-jpyc'), 'type' => 'password', 'description' => __('The checkout server\'s API_KEY. It can make invoices and read payments; it cannot move money.', 'yenrail-jpyc'), 'default' => ''],
+            /* translators: %s: the webhook URL */
             'hook_secret' => ['title' => __('Webhook secret', 'yenrail-jpyc'), 'type' => 'password', 'description' => sprintf(__('The server\'s WEBHOOK_SECRET. Set its WEBHOOK_URL to %s', 'yenrail-jpyc'), esc_html(add_query_arg('wc-api', $this->id, home_url('/')))), 'default' => ''],
             'wallet_url' => ['title' => __('Passkey wallet URL (optional)', 'yenrail-jpyc'), 'type' => 'text', 'description' => __('Lets buyers without a wallet app pay with a passkey.', 'yenrail-jpyc'), 'default' => ''],
         ];
@@ -47,10 +48,10 @@ class WC_Gateway_Yenrail_JPYC extends WC_Payment_Gateway
         return parent::is_available() && get_woocommerce_currency() === 'JPY' && $this->get_option('endpoint') !== '' && $this->get_option('api_key') !== '';
     }
 
-    private function client(): Yenrail
+    private function client(): Yenrail_JPYC_Client
     {
         $base = $this->get_option('api_endpoint') !== '' ? $this->get_option('api_endpoint') : $this->get_option('endpoint');
-        return new Yenrail($base, $this->get_option('api_key'));
+        return new Yenrail_JPYC_Client($base, $this->get_option('api_key'));
     }
 
     /** The order total as whole yen ("1200"), or null when it has a fraction (JPYC is paid in whole yen here). */
@@ -68,7 +69,7 @@ class WC_Gateway_Yenrail_JPYC extends WC_Payment_Gateway
     {
         $amount = self::yen($order->get_total());
         if ($amount === null || $amount === '0') {
-            throw new YenrailException(__('The order total must be a whole number of yen.', 'yenrail-jpyc'), 'bad_amount', 0);
+            throw new Yenrail_JPYC_Exception(esc_html__('The order total must be a whole number of yen.', 'yenrail-jpyc'), 'bad_amount', 0);
         }
         $client = $this->client();
         $id = (string) $order->get_meta(self::META_INVOICE);
@@ -83,6 +84,7 @@ class WC_Gateway_Yenrail_JPYC extends WC_Payment_Gateway
         $inv = $client->createInvoice([
             'amount' => $amount,
             'orderId' => 'wc-' . $order->get_id(),
+            /* translators: %s: the order number */
             'memo' => sprintf(__('Order #%s', 'yenrail-jpyc'), $order->get_order_number()),
             'expiresInMinutes' => 60,
         ], 'wc-' . $order->get_id() . '-' . $order->get_order_key() . '-' . $amount . '-' . $tries);
@@ -98,7 +100,7 @@ class WC_Gateway_Yenrail_JPYC extends WC_Payment_Gateway
         $order = wc_get_order($order_id);
         try {
             $this->invoice_for($order);
-        } catch (YenrailException $e) {
+        } catch (Yenrail_JPYC_Exception $e) {
             $order->add_order_note('yenrail: ' . $e->getMessage());
             wc_add_notice(__('JPYC payment is not available right now. Please try again, or choose another payment method.', 'yenrail-jpyc'), 'error');
             return ['result' => 'failure'];
@@ -125,6 +127,7 @@ class WC_Gateway_Yenrail_JPYC extends WC_Payment_Gateway
         }
         $tx = isset($p['txHash']) ? (string) $p['txHash'] : $id;
         $order->payment_complete($tx);
+        /* translators: %1$s: payment id, %2$s: amount, %3$s: payer address, %4$s: transaction hash */
         $order->add_order_note(sprintf(__('JPYC payment %1$s received: %2$s JPYC from %3$s (transaction %4$s).', 'yenrail-jpyc'), $id, $p['amount'], $p['payer'] ?? '?', $tx));
         return true;
     }
@@ -142,7 +145,7 @@ class WC_Gateway_Yenrail_JPYC extends WC_Payment_Gateway
                 echo '<p>' . esc_html__('This order is paid. Thank you.', 'yenrail-jpyc') . '</p>';
                 return;
             }
-        } catch (YenrailException $e) {
+        } catch (Yenrail_JPYC_Exception $e) {
             $order->add_order_note('yenrail: ' . $e->getMessage());
             echo '<p>' . esc_html__('JPYC payment is not available right now. Please reload this page in a moment.', 'yenrail-jpyc') . '</p>';
             return;
@@ -156,17 +159,11 @@ class WC_Gateway_Yenrail_JPYC extends WC_Payment_Gateway
             $config['wallet'] = $this->get_option('wallet_url');
         }
         echo '<div id="yenrail-jpyc" data-invoice="' . esc_attr($inv['id']) . '"></div>';
-        wp_enqueue_script('yenrail-sdk', self::sdk_url($config['endpoint']), [], null, true);
+        wp_enqueue_script('yenrail-sdk', plugins_url('assets/yenrail.js', YENRAIL_JPYC_FILE), [], YENRAIL_JPYC_VERSION, true);
         // after paying, the buyer goes to the order page, which asks the server again before showing it paid
         wp_add_inline_script('yenrail-sdk', '(function(){var c=' . wp_json_encode($config) . ';c.onPaid=function(){window.location.href=' . wp_json_encode($this->get_return_url($order)) . ';};Yenrail.checkoutButton("#yenrail-jpyc",c);})();');
     }
 
-    /** The checkout server serves its SDK at its root: https://pay.example/sdk/yenrail.js for https://pay.example/pay. */
-    private static function sdk_url(string $endpoint): string
-    {
-        $u = wp_parse_url($endpoint);
-        return ($u['scheme'] ?? 'https') . '://' . ($u['host'] ?? '') . (isset($u['port']) ? ':' . $u['port'] : '') . '/sdk/yenrail.js';
-    }
 
     public function thankyou_page($order_id)
     {
@@ -176,7 +173,7 @@ class WC_Gateway_Yenrail_JPYC extends WC_Payment_Gateway
         }
         try {
             $paid = $this->settle($order);
-        } catch (YenrailException $e) {
+        } catch (Yenrail_JPYC_Exception $e) {
             $paid = false;
         }
         if (!$paid) {
@@ -189,8 +186,8 @@ class WC_Gateway_Yenrail_JPYC extends WC_Payment_Gateway
     {
         $raw = file_get_contents('php://input');
         $secret = $this->get_option('hook_secret');
-        $header = isset($_SERVER['HTTP_YENRAIL_SIGNATURE']) ? (string) $_SERVER['HTTP_YENRAIL_SIGNATURE'] : '';
-        if ($secret === '' || !Yenrail::verifyWebhook((string) $raw, $header, $secret)) {
+        $header = isset($_SERVER['HTTP_YENRAIL_SIGNATURE']) ? sanitize_text_field(wp_unslash($_SERVER['HTTP_YENRAIL_SIGNATURE'])) : '';
+        if ($secret === '' || !Yenrail_JPYC_Client::verifyWebhook((string) $raw, $header, $secret)) {
             status_header(400);
             wp_send_json(['ok' => false, 'error' => 'bad_signature']);
         }
@@ -207,9 +204,10 @@ class WC_Gateway_Yenrail_JPYC extends WC_Payment_Gateway
                     // never trust the body for the money: read the payment back
                     $this->settle($order);
                 } elseif ($type === 'payment.refunded' && $this->first_time($order, (string) ($event['id'] ?? ''))) {
+                    /* translators: %1$s: the refunded amount, %2$s: the payment amount */
                     $order->add_order_note(sprintf(__('JPYC refunded on chain: %1$s JPYC of %2$s in total.', 'yenrail-jpyc'), $data['refunded'] ?? '?', $data['amount'] ?? '?'));
                 }
-            } catch (YenrailException $e) {
+            } catch (Yenrail_JPYC_Exception $e) {
                 // the server could not be read back: answer an error, so it sends the event again later
                 status_header(503);
                 wp_send_json(['ok' => false, 'error' => $e->errorCode]);

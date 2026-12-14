@@ -1,14 +1,18 @@
 <?php
 /**
- * Plugin Name: yenrail JPYC
- * Description: JPYC payments through your own Yenrail checkout server. The buyer pays from their wallet straight to the shop's address; this plugin never holds keys or money.
- * Version: 0.1.0
+ * Plugin Name: Yenrail JPYC
+ * Plugin URI: https://github.com/Haze2525/yenrail
+ * Description: Accept JPYC payments in WooCommerce through your own Yenrail checkout server. The buyer pays from their wallet straight to the shop's address; this plugin never holds keys or money.
+ * Version: 0.2.0
+ * Author: Haze2525
+ * Author URI: https://github.com/Haze2525
  * Requires at least: 6.4
  * Requires PHP: 7.4
  * Requires Plugins: woocommerce
  * WC requires at least: 8.0
- * WC tested up to: 9.5
+ * WC tested up to: 11.3
  * License: MIT
+ * License URI: https://opensource.org/licenses/MIT
  * Text Domain: yenrail-jpyc
  *
  * The checkout server (npx yenrail serve) makes the invoice and watches the chain. This plugin:
@@ -21,6 +25,7 @@
 defined('ABSPATH') || exit;
 
 define('YENRAIL_JPYC_FILE', __FILE__);
+define('YENRAIL_JPYC_VERSION', '0.2.0');
 
 add_action('before_woocommerce_init', function () {
     if (class_exists(\Automattic\WooCommerce\Utilities\FeaturesUtil::class)) {
@@ -33,10 +38,10 @@ add_action('plugins_loaded', function () {
     if (!class_exists('WC_Payment_Gateway')) {
         return;
     }
-    require_once __DIR__ . '/includes/yenrail.php';
-    require_once __DIR__ . '/includes/class-wc-gateway-yenrail.php';
+    require_once __DIR__ . '/includes/class-yenrail-jpyc-client.php';
+    require_once __DIR__ . '/includes/class-yenrail-jpyc-gateway.php';
     add_filter('woocommerce_payment_gateways', function ($gateways) {
-        $gateways[] = 'WC_Gateway_Yenrail_JPYC';
+        $gateways[] = 'Yenrail_JPYC_Gateway';
         return $gateways;
     });
 });

@@ -22,7 +22,7 @@ final class Yenrail_JPYC_Blocks extends AbstractPaymentMethodType
 
     public function get_payment_method_script_handles()
     {
-        wp_register_script('yenrail-jpyc-blocks', plugins_url('assets/blocks.js', YENRAIL_JPYC_FILE), ['wc-blocks-registry', 'wp-element', 'wp-html-entities'], '0.1.0', true);
+        wp_register_script('yenrail-jpyc-blocks', plugins_url('assets/blocks.js', YENRAIL_JPYC_FILE), ['wc-blocks-registry', 'wp-element', 'wp-html-entities'], YENRAIL_JPYC_VERSION, true);
         return ['yenrail-jpyc-blocks'];
     }
 

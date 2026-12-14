@@ -31,10 +31,21 @@ describe("Shop plugins", () => {
     expect(read("examples/django/shop_pay/yenrail.py")).to.equal(read("examples/python/yenrail.py"));
   });
 
+  it("the WooCommerce plugin ships the SDK it loads, and calls the server through the WordPress HTTP API", () => {
+    const dir = "plugins/woocommerce/yenrail-jpyc";
+    expect(read(dir + "/assets/yenrail.js")).to.equal(read("sdk/yenrail.js"));
+    const php = fs.readdirSync(path.join(ROOT, dir, "includes")).map((f) => read(dir + "/includes/" + f)).join("\n") + read(dir + "/yenrail-jpyc.php");
+    expect(php).to.not.match(/\bcurl_/);
+    expect(php).to.include("wp_remote_request(");
+    const version = /define\('YENRAIL_JPYC_VERSION', '([^']+)'\)/.exec(php)[1];
+    expect(php).to.include(" * Version: " + version);
+    expect(read(dir + "/readme.txt")).to.include("Stable tag: " + version);
+  });
+
   it("the WooCommerce block script parses and names the gateway's id", () => {
     const js = read("plugins/woocommerce/yenrail-jpyc/assets/blocks.js");
     new Function(js);
     expect(js).to.include("name: 'yenrail_jpyc'");
-    expect(read("plugins/woocommerce/yenrail-jpyc/includes/class-wc-gateway-yenrail.php")).to.include("$this->id = 'yenrail_jpyc';");
+    expect(read("plugins/woocommerce/yenrail-jpyc/includes/class-yenrail-jpyc-gateway.php")).to.include("$this->id = 'yenrail_jpyc';");
   });
 });
