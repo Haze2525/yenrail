@@ -1,10 +1,12 @@
-// Several nodes behind one provider, where a node that refuses a call really hands it to the next.
+// Several nodes behind one provider: a call goes to the nodes in order and moves on whenever the failure is the
+// node's (an HTTP error, a timeout, a limit such as an older block's state or a log range), not the chain's. A revert,
+// a nonce that is too low or funds that are short are the chain's answer and come back from the first node that gives
+// them. A node that did not answer is asked last for a while, and a transaction a node already has counts as sent.
 //
-// ethers' FallbackProvider with quorum 1 counts a node's error as that node's answer: a public node that refuses
-// an older block's state (403), limits a log range, or has been switched off stops the call although the next node
-// would have answered it. Free public nodes do all three (seen on Polygon on 2026-12-14). Here a call goes to the
-// nodes in order and moves on whenever the failure is the node's, not the chain's. A revert, a nonce that is too low
-// or funds that are short are the chain's answer and come back from the first node that gives them.
+// ethers' FallbackProvider (quorum 1) also moves on from a node's error; this one adds the rest period, the "already
+// known" case and one place to read which errors are whose. Free public nodes refuse in all these ways (Polygon,
+// 2026-12-14), and all of a shop's nodes can fail at the same moment: what must not follow from that is a payment
+// reported as failed (see sentTx in checkout.cjs).
 const { ethers } = require("ethers");
 
 // the chain's answers: every node gives the same, so the next one is not asked

@@ -1,6 +1,7 @@
 // A node that fails after a payment is sent must not turn a payment that went through into an error, and must
-// never lead to a second payment. Seen on Polygon on 2026-12-14: public nodes refused calls (403, ranges, switched
-// off), ethers' FallbackProvider gave up on the first refusal, the buyer's screen said "refused" for a paid invoice.
+// never lead to a second payment. Seen on Polygon on 2026-12-14: right after the payment was sent, every node the
+// server used failed the read that followed (one answered 403, one was switched off), the server answered 500,
+// and the buyer's screen said "refused" for a paid invoice.
 const { expect } = require("chai");
 const { ethers, network } = require("hardhat");
 const Yenrail = require("../sdk/yenrail.js");
