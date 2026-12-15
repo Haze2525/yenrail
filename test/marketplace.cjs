@@ -117,6 +117,42 @@ describe("Marketplace server", () => {
     expect((await ok("GET", "/v1/deals?orderId=order-1", null, API_KEY)).id).to.equal(deal.id);
   });
 
+  it("a buyer fee on top: the payer pays price + buyer fee, the payee receives the price less the seller's fee; fees that leave the payee nothing are refused", async () => {
+    await follow();
+    const sPayer = await register(payer, "u-buyer");
+    const sPayee = await register(payee, "u-seller");
+    const deal = await ok("POST", "/v1/deals", { orderId: "order-bf", payerId: "u-buyer", payeeId: "u-seller", amount: "10000", buyerFee: "500" }, API_KEY);
+    // the site's rule (1% + 1) on the price, the buyer fee on top
+    expect(deal).to.include({ amount: "10500.0", price: "10000.0", buyerFee: "500.0", sellerFee: "101.0", fee: "601.0", payeeReceives: "9899.0" });
+    let v = await ok("GET", `/me/deals/${deal.id}`, null, sPayer);
+    expect(v).to.include({ role: "payer", amount: "10500.0", buyerFee: "500.0" });
+    const offer = await ok("POST", `/me/deals/${deal.id}/prepare`, { step: "offer" }, sPayee);
+    await ok("POST", `/me/deals/${deal.id}/offer`, { signature: await sign(payee, offer.typedData) }, sPayee);
+    await token.mint(payer.address, yen(10500));
+    const pay = await ok("POST", `/me/deals/${deal.id}/prepare`, { step: "pay" }, sPayer);
+    await ok("POST", `/me/deals/${deal.id}/pay`, { validBefore: pay.validBefore, signature: await sign(payer, pay.typedData) }, sPayer);
+    await settle();
+    await settle();
+    const funded = await market.deal(deal.id);
+    expect(funded.status).to.equal("funded");
+    expect(await token.balanceOf(payer.address)).to.equal(0n);
+    await userSdk(payee, sPayee).deliver(funded.chainDealId, ethers.id("the file"));
+    await settle();
+    await userSdk(payer, sPayer).release(funded.chainDealId);
+    await settle();
+    const closed = await market.deal(deal.id);
+    expect(closed.closed).to.include({ toPayee: "9899.0", fee: "601.0" });
+    expect(await token.balanceOf(payee.address)).to.equal(yen(9899));
+    // the same order again: the same deal (compared by the price, not the amount with the buyer fee)
+    expect((await ok("POST", "/v1/deals", { orderId: "order-bf", payerId: "u-buyer", payeeId: "u-seller", amount: "10000", buyerFee: "500" }, API_KEY)).id).to.equal(deal.id);
+    // refused, not lowered to nothing: the site's rule would take the whole price
+    const tooSmall = await call("POST", "/v1/deals", { orderId: "order-small", payerId: "u-buyer", payeeId: "u-seller", amount: "1" }, API_KEY);
+    expect(tooSmall.status).to.equal(400);
+    expect(JSON.stringify(tooSmall.body)).to.contain("fee_too_high");
+    const tooBig = await call("POST", "/v1/deals", { orderId: "order-big", payerId: "u-buyer", payeeId: "u-seller", amount: "1000", fee: "1000" }, API_KEY);
+    expect(JSON.stringify(tooBig.body)).to.contain("fee_too_high");
+  });
+
   it("does not count a deal opened on chain with the same reference but other terms as this deal's payment", async () => {
     await follow();
     const sPayer = await register(payer, "u-buyer");

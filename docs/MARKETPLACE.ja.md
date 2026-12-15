@@ -21,9 +21,14 @@ npx yenrail market
 | `STORE` | `sqlite:./data/market.db`（既定）か `postgres://…` |
 | `MARKET_ORIGINS` | サイトの画面のオリジン（`https://site.example`） |
 | `WEBHOOK_URL`, `WEBHOOK_SECRET` | 出来事の知らせの宛先と署名の鍵 |
-| `FEE_RATE`, `FEE_FIXED`, `FEE_RECIPIENT` | 手数料。例: `FEE_RATE=1`、`FEE_FIXED=1` で「1 円 + 1%」 |
+| `FEE_RATE`, `FEE_FIXED`, `FEE_RECIPIENT` | 受け手の受け取りから引く手数料。例: `FEE_RATE=1`、`FEE_FIXED=1` で「1 円 + 1%」 |
+| `FEE_TIERS` | `FEE_RATE` の代わりに、代金の段ごとの率。`0:10,10000:5` で「1 万円までは 10%、超えた分は 5%」。所得税と同じく、超えた分にだけ次の率がかかるので、境目で手数料が逆転しない |
+| `FEE_MIN`, `FEE_MAX` | 手数料の下限と上限 |
+| `BUYER_FEE_RATE`, `BUYER_FEE_FIXED`, `BUYER_FEE_TIERS`, `BUYER_FEE_MIN`, `BUYER_FEE_MAX` | 依頼者が代金に上乗せして払う手数料（書き方は上と同じ）。依頼者が払う額は「代金 + これ」 |
 | `CONSENT_VERSION`, `CONSENT_FILE` | 使う前に同意してもらう項目（1 行 1 項目）。版を上げると全員にもう一度聞く |
 | `ELIGIBLE_URL` | サイト自身の「この人は使ってよいか」の判定。答えが無ければ断る |
+
+取引ごとに変える: サイトのサーバーが取引を作る時に `fee`（受け手から引く分）と `buyerFee`（上乗せ分）を送ると、その取引だけ決まりの代わりにその額を使います（`"0"` で無料）。会員の等級や販促での割引、カテゴリごとの率はサイト側で計算して渡してください。手数料が受け手の受け取りを 0 以下にする取引は、黙って手数料を 0 にせず `fee_too_high` で断ります。取引の表示には `price`（代金）、`buyerFee`、`sellerFee`、`fee`（合計）、`payeeReceives`（全額が受け手へ渡った時に受け取る額）が並びます。
 
 作者の手数料: 契約を置くときに `PROJECT_RECIPIENT` と `PROJECT_FEE`（例: 1）を決めると、取引ごとの手数料の中から作者へその額が回ります（後から変えられない）。サーバーはこの額を契約から読み、サイトの手数料に足します。取引がどう終わってもかかります。取り消しや返金で代金が依頼者に戻る時も、この額は戻りません（カードの決済手数料と同じ扱い）。その分は戻る額から引かれます。
 

@@ -83,7 +83,8 @@ const ORDER_RE = /^[\w.:#/@-]{1,128}$/;
  * @param {string} [o.rpcUrl] read-only node for the sdk (or o.eip1193)
  * @param {object} [o.eip1193] an EIP-1193 provider for reads, instead of rpcUrl
  * @param {{get,set,del?,list?}} [o.store] where records live (server/kv-sqlite.cjs or kv-postgres.cjs in production). Default: memory
- * @param {(amount:bigint)=>bigint} [o.fee] your fee for a deal of this amount (token units). Default: none
+ * @param {(amount:bigint)=>bigint} [o.fee] your fee for a deal of this price (token units), out of what the payee receives. Default: none
+ * @param {(amount:bigint)=>bigint} [o.buyerFee] your fee charged to the payer on top of the price (token units). Default: none
  * @param {string} [o.feeRecipient] where fees go (needed when there is a fee)
  * @param {{version:string, items:string[]}} [o.consent] what a user agrees to before using the escrow. A new version stops everyone until they agree again
  * @param {(userId:string, role:'payer'|'payee')=>Promise<boolean>|boolean} [o.eligible] your own checks (identity, age, residence, not suspended)
@@ -271,6 +272,8 @@ function createMarketplace(o) {
     return {
       object: "deal", id: d.id, orderId: d.orderId, status: d.status, payerId: d.payerId, payeeId: d.payeeId, payer: d.payer, payee: d.payee,
       amount: units(d.amountRaw), fee: units(d.feeRaw), projectFee: units(d.projectFeeRaw || "0"), currency: o.symbol || "JPYC", feeRecipient: d.feeRecipient,
+      // amount = what the payer pays = price + buyerFee; the payee receives amount - fee (when the deal is paid out in full)
+      price: units(d.priceRaw || d.amountRaw), buyerFee: units(d.buyerFeeRaw || "0"), sellerFee: units(BigInt(d.feeRaw) - BigInt(d.buyerFeeRaw || "0")), payeeReceives: units(BigInt(d.amountRaw) - BigInt(d.feeRaw)),
       deliverDays: d.deliverWithin / DAY, reviewDays: d.reviewPeriod / DAY, revisionDays: d.revisionPeriod / DAY, rejects: d.rejects,
       offerDeadline: isoSec(d.offerDeadline), chainDealId: d.chainDealId || null, ref: d.ref,
       deliverBy: isoSec(d.deliverBy), deliveredAt: isoSec(d.deliveredAt), reviewEndsAt: isoSec(d.reviewEndsAt), rejectsLeft: d.rejectsLeft ?? null, disputed: !!d.disputed,
@@ -326,7 +329,7 @@ function createMarketplace(o) {
       const d = await getDeal(same.id);
       if (d && !["expired", "cancelled"].includes(d.status)) {
         // a retry of the same request (after a timeout) gets the same deal; a different one is refused
-        const again = d.payerId === payerId && d.payeeId === payeeId && BigInt(d.amountRaw) === parse(b.amount, "amount");
+        const again = d.payerId === payerId && d.payeeId === payeeId && BigInt(d.priceRaw || d.amountRaw) === parse(b.amount, "amount");
         if (again) return Object.assign(d, { _existing: true });
         throw new MarketError("order_exists", `Order ${orderId} already has deal ${d.id} with other terms`, 409);
       }
@@ -335,10 +338,18 @@ function createMarketplace(o) {
     const payeeMain = await usableWallet(payeeId);
     if (payer.toLowerCase() === payeeMain.toLowerCase()) throw new MarketError("bad_request", "The payer and the payee use the same wallet");
     for (const [u, role] of [[payerId, "payer"], [payeeId, "payee"]]) if (o.eligible && !(await o.eligible(u, role))) throw new MarketError("not_eligible", `The ${role} may not use the escrow`, 403);
-    const amount = parse(b.amount, "amount");
-    const siteFee = b.fee != null ? (String(b.fee) === "0" ? 0n : parse(b.fee, "fee")) : o.fee ? BigInt(o.fee(amount)) : 0n;
+    // amount is the price. The site's fee comes out of what the payee receives (fee); a buyer fee is added on top and
+    // paid by the payer (the escrow holds price + buyerFee). Either can be set per deal, or follows the site's rule.
+    const price = parse(b.amount, "amount");
+    const feeOf = (k, rule) => (b[k] != null ? (String(b[k]) === "0" ? 0n : parse(b[k], k)) : rule ? BigInt(rule(price)) : 0n);
+    const sellerFee = feeOf("fee", o.fee);
+    const buyerFee = feeOf("buyerFee", o.buyerFee);
+    if (sellerFee < 0n || buyerFee < 0n) throw new MarketError("bad_request", "A fee cannot be negative");
+    const amount = price + buyerFee;
+    const siteFee = sellerFee + buyerFee;
     const fee = siteFee + (await projectFee());
-    if (siteFee < 0n || fee >= amount) throw new MarketError("bad_request", "The fee must be less than the amount");
+    // refused, never lowered quietly: the payee must receive something
+    if (fee >= amount) throw new MarketError("fee_too_high", `The fees (${units(fee - buyerFee)} out of the price ${units(price)}) leave the payee nothing: raise the amount or lower the fee`);
     if (siteFee > 0n && !feeRecipient) throw new MarketError("bad_config", "feeRecipient is not set", 500);
     const days = (k, min, max) => {
       const v = b[k] == null ? defaults[k] : Number(b[k]);
@@ -359,7 +370,7 @@ function createMarketplace(o) {
       await store.set("mwa:" + payee.toLowerCase(), { userId: payeeId, receiving: true });
     }
     const d = {
-      id, orderId, payerId, payeeId, payer, payee, payeeIndex, amountRaw: amount.toString(), feeRaw: fee.toString(), projectFeeRaw: (fee - siteFee).toString(), feeRecipient: siteFee > 0n ? feeRecipient : ZERO,
+      id, orderId, payerId, payeeId, payer, payee, payeeIndex, amountRaw: amount.toString(), priceRaw: price.toString(), buyerFeeRaw: buyerFee.toString(), feeRaw: fee.toString(), projectFeeRaw: (fee - siteFee).toString(), feeRecipient: siteFee > 0n ? feeRecipient : ZERO,
       deliverWithin: days("deliverDays", 1, 365) * DAY, reviewPeriod: days("reviewDays", 1, 30) * DAY, revisionPeriod: days("revisionDays", 1, 60) * DAY,
       rejects: days("rejects", 0, 5), ref: Yenrail.refOf(id).toLowerCase(), offerDeadline: sec() + days("offerDays", 1, 30) * DAY,
       status: "awaiting_offer", metadata: b.metadata && typeof b.metadata === "object" ? plain(b.metadata) : {}, createdAt: now(),

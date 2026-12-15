@@ -95,7 +95,7 @@ checks each signature against the deal it keeps and sends it with the relayer, w
 |---|---|
 | `POST /v1/sessions { userId, minutes? }` | a sign-in for one user's page |
 | `GET /v1/users/:id` | the user's wallet and whether they agreed to the current terms |
-| `POST /v1/deals { orderId, payerId, payeeId, amount, fee?, deliverDays?, reviewDays?, revisionDays?, rejects?, offerDays?, metadata? }` | a deal; the same request again returns the same deal (200), other terms for the same order are refused (409) |
+| `POST /v1/deals { orderId, payerId, payeeId, amount, fee?, buyerFee?, deliverDays?, reviewDays?, revisionDays?, rejects?, offerDays?, metadata? }` | a deal; the same request again returns the same deal (200), other terms for the same order are refused (409) |
 | `GET /v1/deals/:id`, `GET /v1/deals?orderId=` | read it back |
 | `POST /v1/deals/:id/cancel` | before the money is in only |
 | `GET /v1/events`, `POST /v1/events/:id/resend` | the webhook log |
@@ -147,8 +147,10 @@ answered 2xx by an endpoint, so no one is paid out of a silence the site never t
 
 **The project fee.** An escrow deployed with `PROJECT_RECIPIENT` and `PROJECT_FEE` (scripts/deploy.cjs) takes that much out of each deal's fee for the project, fixed for good. The marketplace server reads it from the contract and adds it to the site's own fee (`FEE_RATE`, `FEE_FIXED`), so the deal shows one fee (`fee`) and its part (`projectFee`). It is owed however the deal ends: when the money returns to the payer (a cancellation, a refund, a missed deadline) it is not returned, like a card processor's fee, and comes out of what returns. The site's own part stays proportional to what the payee receives.
 
+**Fee rules.** `amount` is the price. The site's fee (`fee` per deal, or the rule: `FEE_RATE` percent or `FEE_TIERS` bands, plus `FEE_FIXED`, held between `FEE_MIN` and `FEE_MAX`) comes out of what the payee receives. A buyer fee (`buyerFee` per deal, or `BUYER_FEE_*` in the same forms) is added on top: the payer pays and the escrow holds `price + buyerFee`. `FEE_TIERS=0:10,10000:5` takes 10% of the first 10,000 and 5% of the rest, like income tax, so a larger price never pays a smaller fee. A deal sent with `fee` or `buyerFee` uses those for that deal (`"0"` for none): member levels, promotions and per-category rates are the site's to compute. A deal whose fees would leave the payee nothing is refused with `fee_too_high`, never made with a quietly lowered fee. The deal shows `price`, `buyerFee`, `sellerFee`, `fee` (their sum with the project fee) and `payeeReceives`.
+
 **What the site still decides**: who may use it (`ELIGIBLE_URL`, sanctions lists), the consent text
-(`CONSENT_VERSION`, `CONSENT_FILE`), the fee (`FEE_RATE`, `FEE_FIXED`, `FEE_RECIPIENT`), and the terms of each deal.
+(`CONSENT_VERSION`, `CONSENT_FILE`), the fee (`FEE_RATE` or `FEE_TIERS`, `FEE_FIXED`, `FEE_MIN`, `FEE_MAX`, `FEE_RECIPIENT`, and the same `BUYER_FEE_*` for a fee the payer pays on top), and the terms of each deal.
 The server never judges a dispute: the contract's rules and the two users' own signed proposals decide.
 
 ## Before real money

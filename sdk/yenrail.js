@@ -2237,7 +2237,7 @@
   const MARKET_LABELS = {
     en: {
       status: { awaiting_offer: 'Waiting for the seller to agree', offered: 'Waiting for the payment', reserved: 'Payment reserved', opening: 'Paying…', funded: 'Paid, waiting for delivery', delivered: 'Delivered, under review', closed: 'Finished', expired: 'Expired', cancelled: 'Cancelled' },
-      fee: 'Fee (taken from the seller\'s share)', consentTitle: 'Before you use this payment method', consentAll: 'Tick every item', register: 'Register my wallet', registerNote: 'One signature in your wallet. It moves no money.', reconsent: 'Agree to the updated terms',
+      fee: 'Fee (taken from the seller\'s share)', price: 'Price', buyerFee: 'Service fee (paid by the buyer)', payeeReceives: 'You receive', consentTitle: 'Before you use this payment method', consentAll: 'Tick every item', register: 'Register my wallet', registerNote: 'One signature in your wallet. It moves no money.', reconsent: 'Agree to the updated terms',
       offer: 'Agree to these terms', pay: 'Pay', cancelReservation: 'Cancel the reservation', deliver: 'Mark as delivered', release: 'Accept and pay the seller', reject: 'Ask for a revision', reclaim: 'Take the money back (not delivered in time)', refund: 'Refund the buyer in full', dispute: 'Raise an objection', extend: 'Extend the delivery date', proposeSplit: 'Propose a split', acceptSplit: 'Accept the proposed split',
       splitAmount: 'Amount to the seller', extendDays: 'Days to add', reservedUntil: 'Reserved until {at}: the payment is made when the tokens reach your wallet.', deliverBy: 'Deliver by {at}', reviewEnds: 'Review ends {at}: after that the seller is paid.', proposal: 'Proposed: {amount} to the seller.',
       confirm: { release: 'The money goes to the seller. This cannot be undone.', reclaim: 'All the money returns to you. This cannot be undone.', refund: 'All the money returns to the buyer. This cannot be undone.', acceptSplit: 'The money is split as proposed. This cannot be undone.' },
@@ -2245,7 +2245,7 @@
     },
     ja: {
       status: { awaiting_offer: '受け手の同意待ち', offered: '支払い待ち', reserved: '支払いを予約中', opening: '支払っています…', funded: '入金済み・納品待ち', delivered: '納品済み・確認中', closed: '終わりました', expired: '期限切れ', cancelled: '取り消し' },
-      fee: '手数料（受け手の受け取りから引かれます）', consentTitle: 'この払い方を使う前に', consentAll: 'すべてに印を付けてください', register: '財布を登録する', registerNote: '財布で 1 回署名します。お金は動きません。', reconsent: '新しい確認事項に同意する',
+      fee: '手数料（受け手の受け取りから引かれます）', price: '代金', buyerFee: '依頼者の手数料（代金に上乗せ）', payeeReceives: '受け取る額', consentTitle: 'この払い方を使う前に', consentAll: 'すべてに印を付けてください', register: '財布を登録する', registerNote: '財布で 1 回署名します。お金は動きません。', reconsent: '新しい確認事項に同意する',
       offer: 'この条件に同意する', pay: '支払う', cancelReservation: '予約を取り消す', deliver: '納品した', release: '検収して支払う', reject: '差し戻す', reclaim: '取り戻す（納期までに納品なし）', refund: '全額を返す', dispute: '異議を出す', extend: '納期を延ばす', proposeSplit: '分け方を申し出る', acceptSplit: '申し出を承諾する',
       splitAmount: '受け手へ渡す額', extendDays: '延ばす日数', reservedUntil: '{at} まで予約しています。財布に届いた時点で支払われます。', deliverBy: '納期: {at}', reviewEnds: '確認の期限: {at}（過ぎると受け手に支払われます）', proposal: '申し出: 受け手へ {amount}',
       confirm: { release: 'お金が受け手へ送られます。取り消せません。', reclaim: 'お金が全額あなたへ戻ります。取り消せません。', refund: 'お金が全額、払い手へ戻ります。取り消せません。', acceptSplit: '申し出のとおりに分けます。取り消せません。' },
@@ -2344,7 +2344,14 @@
       } else if (v) {
         kids.push(el('div', css.amount, fmt(v.amount) + ' ' + v.currency));
         kids.push(el('div', css.muted, L.status[v.status] || v.status));
-        if (Number(v.fee) > 0) kids.push(el('div', css.muted, L.fee + ': ' + fmt(v.fee) + ' ' + v.currency));
+        // the payer pays price + buyerFee; the payee's side of the fee (sellerFee) comes out of what the payee receives
+        if (Number(v.buyerFee) > 0) {
+          kids.push(el('div', css.muted, L.price + ': ' + fmt(v.price) + ' ' + v.currency));
+          kids.push(el('div', css.muted, L.buyerFee + ': ' + fmt(v.buyerFee) + ' ' + v.currency));
+        }
+        const sellerFee = v.sellerFee != null ? v.sellerFee : v.fee;
+        if (Number(sellerFee) > 0) kids.push(el('div', css.muted, L.fee + ': ' + fmt(sellerFee) + ' ' + v.currency));
+        if (v.role === 'payee' && v.payeeReceives != null && v.status !== 'closed') kids.push(el('div', css.muted, L.payeeReceives + ': ' + fmt(v.payeeReceives) + ' ' + v.currency));
         if (v.status === 'funded' && v.deliverBy) kids.push(el('div', css.muted, L.deliverBy.replace('{at}', when(v.deliverBy))));
         if (v.status === 'delivered' && v.reviewEndsAt) kids.push(el('div', css.muted, L.reviewEnds.replace('{at}', when(v.reviewEndsAt))));
         if (v.status === 'reserved' && v.reservedUntil) kids.push(el('div', css.muted, L.reservedUntil.replace('{at}', when(v.reservedUntil))));

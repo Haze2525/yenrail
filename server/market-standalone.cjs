@@ -19,7 +19,13 @@
 //   PORT, HOST                 default 8788 on 127.0.0.1 (put a TLS proxy in front; HOST=0.0.0.0 in a container)
 //   MARKET_ORIGINS             your site's origin(s), so its pages may call /config and /me/* (comma separated)
 //   WEBHOOK_URL, WEBHOOK_SECRET
-//   FEE_RATE, FEE_FIXED, FEE_RECIPIENT    your fee: FEE_RATE percent (rounded down) plus FEE_FIXED, per deal. None when it would reach the amount
+//   FEE_RATE, FEE_FIXED, FEE_RECIPIENT    your fee, out of what the payee receives: FEE_RATE percent (rounded down) plus FEE_FIXED, per deal
+//   FEE_TIERS                  instead of FEE_RATE: rates by bands of the price, like income tax: "0:10,10000:5" = 10% of the
+//                              first 10,000 and 5% of the rest. Each rate applies only to the part of the price in its band
+//   FEE_MIN, FEE_MAX           the fee is never below FEE_MIN or above FEE_MAX
+//   BUYER_FEE_RATE, BUYER_FEE_FIXED, BUYER_FEE_TIERS, BUYER_FEE_MIN, BUYER_FEE_MAX    a fee the payer pays on top of the price
+//                              (same forms). A deal whose fees would leave the payee nothing is refused (fee_too_high)
+//                              Your server can also send fee and buyerFee with a deal: that deal uses them instead
 //   CONSENT_VERSION, CONSENT_FILE         what users agree to before they use the escrow (one item per line); a new version asks everyone again
 //   ELIGIBLE_URL               your own check: POST { "userId": "...", "role": "payer" | "payee" } answers { "ok": true }. No answer refuses (fails closed)
 //   DENYLIST_FILE, SCREEN_URL  wallets that may not use it (sanctions lists), as for the checkout server
@@ -46,17 +52,58 @@ const int = (env, k, d) => {
   return v;
 };
 
-/** The fee rule from FEE_RATE (percent, up to 2 decimals) and FEE_FIXED (token units). */
-function feeFromEnv(env, decimals) {
-  const rate = String(env.FEE_RATE || "").trim();
-  const fixed = String(env.FEE_FIXED || "").trim();
-  if (!rate && !fixed) return undefined;
-  if (rate && !/^\d{1,2}(\.\d{1,2})?$/.test(rate)) throw new ChainConfigError("FEE_RATE is a percent such as 1 or 2.5");
-  const bps = rate ? BigInt(Math.round(Number(rate) * 100)) : 0n;
-  const base = fixed ? ethers.parseUnits(fixed, decimals) : 0n;
-  return (amount) => {
-    const fee = base + (amount * bps) / 10000n; // the rate part rounds down: never more than the rule says
-    return fee >= amount ? 0n : fee;
+/**
+ * A fee rule from <prefix>_RATE (percent, up to 2 decimals) or <prefix>_TIERS ("from:percent,..."), <prefix>_FIXED,
+ * <prefix>_MIN and <prefix>_MAX (token units). The rate part rounds down. Returns undefined when none is set.
+ */
+function feeFromEnv(env, decimals, prefix = "FEE") {
+  const get = (k) => String(env[prefix + "_" + k] || "").trim();
+  const [rate, tiers, fixed, min, max] = ["RATE", "TIERS", "FIXED", "MIN", "MAX"].map(get);
+  if (!rate && !tiers && !fixed && !min) {
+    if (max) throw new ChainConfigError(`${prefix}_MAX needs a fee to cap (${prefix}_RATE, ${prefix}_TIERS or ${prefix}_FIXED)`);
+    return undefined;
+  }
+  const PCT = /^\d{1,2}(\.\d{1,2})?$/;
+  const bpsOf = (p, k) => {
+    if (!PCT.test(p)) throw new ChainConfigError(`${k} is a percent such as 1 or 2.5`);
+    return BigInt(Math.round(Number(p) * 100));
+  };
+  const amountOf = (v, k) => {
+    let x;
+    try {
+      x = ethers.parseUnits(v, decimals);
+    } catch (e) {
+      x = -1n;
+    }
+    if (x < 0n) throw new ChainConfigError(`${k} must be an amount such as 500 or 0.5`);
+    return x;
+  };
+  if (rate && tiers) throw new ChainConfigError(`Set ${prefix}_RATE or ${prefix}_TIERS, not both`);
+  let bands = rate ? [{ from: 0n, bps: bpsOf(rate, prefix + "_RATE") }] : [];
+  if (tiers) {
+    bands = tiers.split(",").map((part) => {
+      const m = part.trim().match(/^([0-9.]+):([0-9.]+)$/);
+      if (!m) throw new ChainConfigError(`${prefix}_TIERS is "from:percent" pairs, such as 0:10,10000:5`);
+      return { from: amountOf(m[1], prefix + "_TIERS"), bps: bpsOf(m[2], prefix + "_TIERS") };
+    });
+    if (bands[0].from !== 0n) throw new ChainConfigError(`${prefix}_TIERS starts from 0, such as 0:10,10000:5`);
+    for (let i = 1; i < bands.length; i++) if (bands[i].from <= bands[i - 1].from) throw new ChainConfigError(`${prefix}_TIERS goes up: each band starts above the one before`);
+  }
+  const base = fixed ? amountOf(fixed, prefix + "_FIXED") : 0n;
+  const lo = min ? amountOf(min, prefix + "_MIN") : null;
+  const hi = max ? amountOf(max, prefix + "_MAX") : null;
+  if (lo != null && hi != null && lo > hi) throw new ChainConfigError(`${prefix}_MIN is above ${prefix}_MAX`);
+  return (price) => {
+    let fee = base;
+    // like income tax: each rate applies only to the part of the price inside its band (no jump at a band's edge)
+    for (let i = 0; i < bands.length; i++) {
+      const top = i + 1 < bands.length ? bands[i + 1].from : price;
+      const part = (price < top ? price : top) - bands[i].from;
+      if (part > 0n) fee += (part * bands[i].bps) / 10000n;
+    }
+    if (lo != null && fee < lo) fee = lo;
+    if (hi != null && fee > hi) fee = hi;
+    return fee;
   };
 }
 
@@ -87,8 +134,9 @@ async function createMarketStandalone(env = process.env, opts = {}) {
   const apiKey = secret(env, "API_KEY");
   if (apiKey.length < 16) throw new ChainConfigError("API_KEY must be at least 16 characters");
   const store = await openStore(Object.assign({}, env, { STORE: env.STORE || env.DATABASE_URL || "sqlite:./data/market.db" }));
-  const fee = feeFromEnv(env, chain.decimals);
-  if (fee && !chain.feeRecipient) throw new ChainConfigError("FEE_RECIPIENT is required with FEE_RATE or FEE_FIXED");
+  const fee = feeFromEnv(env, chain.decimals, "FEE");
+  const buyerFee = feeFromEnv(env, chain.decimals, "BUYER_FEE");
+  if ((fee || buyerFee) && !chain.feeRecipient) throw new ChainConfigError("FEE_RECIPIENT is required with a fee (FEE_* or BUYER_FEE_*)");
   let consent;
   if (env.CONSENT_VERSION) {
     const file = String(env.CONSENT_FILE || "").trim();
@@ -104,9 +152,10 @@ async function createMarketStandalone(env = process.env, opts = {}) {
 
   const market = createMarketplace({
     apiKey, escrow: chain.escrow, token: chain.token, tokenName: chain.tokenName, tokenVersion: chain.tokenVersion, decimals: chain.decimals, chainId: chain.chainId,
-    relayer: chain.gasWallet, rpcUrl: chain.rpcUrl, store:
+    relayer: chain.gasWallet, rpcUrl: chain.rpcUrl,
     // the SDK's reads (the watcher) go through the same nodes as the server's, moving on when one refuses
-    eip1193: opts.eip1193 || (chain.provider instanceof FailoverProvider ? eip1193Of(chain.provider) : undefined), store.kv, fee, feeRecipient: chain.feeRecipient, consent,
+    eip1193: opts.eip1193 || (chain.provider instanceof FailoverProvider ? eip1193Of(chain.provider) : undefined),
+    store: store.kv, fee, buyerFee, feeRecipient: chain.feeRecipient, consent,
     eligible: eligibleFromEnv(env), sanctions: makeScreen(env), endpoints: webhook ? [{ url: webhook, secret: secret(env, "WEBHOOK_SECRET") }] : [],
     reserveDays: int(env, "RESERVE_DAYS", 3), walletChangeHours: int(env, "WALLET_CHANGE_HOURS", 72), limits,
     defaults: { deliverDays: int(env, "DELIVER_DAYS", 14), reviewDays: int(env, "REVIEW_DAYS", 7), revisionDays: int(env, "REVISION_DAYS", 7), rejects: int(env, "REJECTS", 2), offerDays: int(env, "OFFER_DAYS", 7) },

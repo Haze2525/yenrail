@@ -22,6 +22,13 @@ export interface MarketDeal {
   fee: Amount;
   /** The part of fee that goes to the project (fixed in the escrow at deployment). */
   projectFee: Amount;
+  /** The price the deal was made for; amount = price + buyerFee is what the payer pays. */
+  price: Amount;
+  buyerFee: Amount;
+  /** fee - buyerFee: the part of the fee out of the price. */
+  sellerFee: Amount;
+  /** amount - fee: what the payee receives when the deal is paid out in full. */
+  payeeReceives: Amount;
   currency: string;
   feeRecipient: Address;
   deliverDays: number;
@@ -60,8 +67,10 @@ export interface CreateDealInput {
   payerId: string;
   payeeId: string;
   amount: Amount;
-  /** Overrides the fee rule for this deal. */
+  /** Overrides the fee rule for this deal (out of what the payee receives). */
   fee?: Amount;
+  /** Overrides the buyer fee rule for this deal (paid by the payer on top of amount). */
+  buyerFee?: Amount;
   deliverDays?: number;
   reviewDays?: number;
   revisionDays?: number;
@@ -81,8 +90,10 @@ export interface MarketplaceOptions {
   rpcUrl?: string;
   eip1193?: { request(a: { method: string; params?: unknown[] }): Promise<unknown> };
   store?: Store;
-  /** The fee for an amount, in raw units. */
+  /** The fee for a price, in raw units, out of what the payee receives. */
   fee?: (amount: bigint) => bigint;
+  /** A fee the payer pays on top of the price, in raw units. */
+  buyerFee?: (amount: bigint) => bigint;
   feeRecipient?: Address;
   /** What a user agrees to before using the escrow. A new version asks everyone again. */
   consent?: { version: string; items: string[] };
