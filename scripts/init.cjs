@@ -127,7 +127,7 @@ http.createServer(async (req, res) => {
       "PAYEE_XPUB=               # node node_modules/yenrail/scripts/receiving-key.cjs (an address per order)",
       "# PAYEE=                  # or one fixed receiving address",
     ]),
-    "FEE_RECIPIENT=            # where the platform's fee goes (1 JPYC per payment; escrow: FEE_RATE in server.cjs)",
+    "FEE_RECIPIENT=            # where the platform's fee goes (5 JPYC per payment on Polygon; escrow: FEE_RATE in server.cjs)",
     ...t.uses.map((k) => `${k}=`.padEnd(27) + "# the deployed contract's address"),
     ...(t.env || []),
     "WALLET_URL=               # the passkey wallet's URL (leave empty: buyers use a wallet app)",

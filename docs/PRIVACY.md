@@ -105,7 +105,7 @@ shop's `orderId` and `memo` are written by the shop: keep names and emails out o
 - **It does not pool or mix.** Payments are not gathered into a shared address with other shops' money, and nothing is done to hide where money came from. A pooled address would make the operator a holder of other people's money, and mixing is what money-laundering controls exist to stop. Address non-reuse only stops a buyer from reading a seller's other sales; the transfers themselves stay as traceable as any other.
 - **It does not hide the buyer.** The payer's address is in every transfer, and the shop sees it. A buyer who wants their purchases kept apart should pay from an address used for nothing else.
 - **It does not hide amounts or times.** Prices that are unusual can still identify a sale.
-- **The fee recipient and the relay see everything they are paid from.** The 1 JPYC fee goes to one public address, which therefore receives a transfer from every split payment. The fee carries no order data, but its stream shows when the shop sells.
+- **The fee recipient and the relay see everything they are paid from.** The fee (5 JPYC by default) goes to one public address, which therefore receives a transfer from every split payment. The fee carries no order data, but its stream shows when the shop sells.
 - **The shop's server knows all the addresses.** Anyone who gets the server's database or `xpub` can list every sale. Treat the `xpub` as confidential (it cannot spend, but it reveals everything).
 
 Never put names, emails or order contents on chain. References are hashes of your invoice ids.

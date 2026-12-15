@@ -12,7 +12,7 @@
 //   PAYER     the demo buyer (testnet JPYC)
 //   PAYEE     the demo shop's wallet. A real shop's key is never on its server: here it is, so that the page can
 //             show a refund and so that the tokens go round (what the shop and the fee wallet hold goes back to the buyer)
-//   PAYER2    the fee wallet (1 JPYC per payment)
+//   PAYER2    the fee wallet
 // PORT, HOST, AMOY_RPC (comma-separated), SPLITTER (if PaySplitter was built again and sits at another address), TRUST_PROXY (how many proxies stand in front: the client address is read
 // that far from the right of X-Forwarded-For), DEMO_PER_HOUR (payments and refunds an hour for everyone, default 12: each costs about 0.01 Amoy POL).
 // DEMO_MINIMAL=1 serves the demo buyer's flow only: no SDK file, no public pay routes, no dashboard (the page

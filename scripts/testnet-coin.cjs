@@ -76,7 +76,7 @@ async function main() {
       if (s !== "POL") throw Object.assign(new Error("no rate"), { code: "no_rate", name: "RateError" });
       return ethers.parseUnits(RATE_POL, 18);
     },
-    feeYen: "1", feeRecipient, confirmations: 2,
+    feeYen: "5", feeRecipient, confirmations: 2, // the fee on Polygon (PROJECT_FEE.amount); Amoy takes none by default
   });
 
   // 1. the chain's coin, and the buyer closes the page: nobody tells the server
@@ -94,7 +94,7 @@ async function main() {
     if (inv.status === "paid") found = inv;
   }
   if (!found) throw new Error("The server did not find the POL payment on chain");
-  say("found on chain by the server", `${found.paid.amount} ${found.paid.symbol}, of it to the fee recipient ${found.paid.fee} ${found.paid.symbol} (1 yen), payer ${found.paid.payer}`);
+  say("found on chain by the server", `${found.paid.amount} ${found.paid.symbol}, of it to the fee recipient ${found.paid.fee} ${found.paid.symbol} (5 yen), payer ${found.paid.payer}`);
   const again = await checkout.confirm({ invoiceId: a.id, txHash: sent.hash });
   say("reported afterwards as well", again.status + " (no second payment)");
 

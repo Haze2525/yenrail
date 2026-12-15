@@ -1,4 +1,4 @@
-// Checkout for a shop: invoices paid into the shop's own wallet. No escrow, no custody; 1 JPYC per payment (see PROJECT_FEE).
+// Checkout for a shop: invoices paid into the shop's own wallet. No escrow, no custody; 5 JPYC per payment (see PROJECT_FEE).
 //
 //   const { createCheckout } = require("yenrail/checkout");
 //   const checkout = createCheckout({ rpcUrl, payee: SHOP_ADDRESS, gasWallet, onPaid });   // JPYC on Polygon unless you name another token
@@ -39,7 +39,7 @@ const SPLITTER_ABI = [
   "event Paid(bytes32 indexed ref,address indexed payer,address indexed payee,address token,uint256 amount,address feeRecipient,uint256 feePaid)",
 ];
 
-// The project's fee: 1 JPYC per payment, taken out of what the shop receives (the buyer pays the price, nothing more).
+// The project's fee: 5 JPYC per payment, taken out of what the shop receives (the buyer pays the price, nothing more).
 // It is what keeps this project maintained. It applies only when a PaySplitter is configured (`splitter`), the token
 // is JPYC, and the chain is one listed here (Polygon). Test chains take none.
 // A shop may pass its own `fee` and `feeRecipient` (for example a marketplace's commission), or `fee: "0"`.

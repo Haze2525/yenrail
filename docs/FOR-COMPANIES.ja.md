@@ -24,7 +24,7 @@
 | 個人情報は | 氏名・メール・住所・IP を保存しない。購入履歴は注文ごとのアドレスでほかの客から見えない | [PRIVACY.md](PRIVACY.md) |
 | セキュリティチェックシート | 先に答えを書いてある | [SECURITY-CHECKSHEET.ja.md](SECURITY-CHECKSHEET.ja.md) |
 | 法令 | 事実（出典つき）・見立て・未確認を分けて書いてある。助言ではない | [LEGAL.ja.md](LEGAL.ja.md) |
-| 費用 | ガス代（1 回 数円以下・自社のガス代の財布から）と、任意の 1 回 1 JPYC。率の手数料はない | [GAS.md](GAS.md) |
+| 費用 | ガス代（1 回 数円以下・自社のガス代の財布から）と、既定で 1 回 5 JPYC（お店の受け取りから引く・ガス代の補充にも使う・設定で変えられる）。率の手数料はない | [GAS.md](GAS.md) |
 
 最初の 1 件を通すまでの手順は [QUICKSTART.ja.md](QUICKSTART.ja.md)。範囲の外の物は [SECURITY-CHECKSHEET.ja.md](SECURITY-CHECKSHEET.ja.md) の 6。
 

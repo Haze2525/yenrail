@@ -72,7 +72,7 @@ const reasonOf = (e) => {
  *        run it, an open relay that takes a fee may be a regulated funds-transfer service; a shop sending payments to itself is not (docs/LEGAL.ja.md)
  * @param {(address:string)=>Promise<boolean>} [o.screen] true if this payer or payee must be refused (sanctions lists)
  * @param {string} [o.feeRecipient] where the fee goes. Default: this relay's own address; for a shop's own relay (payees set)
- *        sending JPYC on Polygon, the project's address (the project's 1 JPYC per payment, as in the checkout)
+ *        sending JPYC on Polygon, the project's address (the project's fee per payment, as in the checkout)
  */
 function createPayRelay(o) {
   if (!o || !o.signer || !o.signer.provider) throw new PayRelayError("bad_config", "A signer connected to a provider is required");

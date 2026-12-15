@@ -16,7 +16,7 @@ Non-custodial escrow payments for stablecoins. A buyer pays into a contract, the
 
 The buyer signs once in their wallet and pays the price, nothing more. Nobody holds the money in between. With a gas wallet on your server the buyer pays no gas either (on Polygon a payment costs you well under a yen of gas, estimated). Any business, any size, company or individual: there is no application and no review, because there is no one in the middle to apply to.
 
-**The fee is 1 JPYC per payment**, taken out of what the shop receives, whatever the amount. It keeps this project maintained. It is not a percentage and there is no monthly charge.
+**The fee is 5 JPYC per payment** on Polygon, taken out of what the shop receives, whatever the amount. It pays for the shop's gas (the gas station tops up the shop's gas wallet from it) and keeps this project maintained. It is not a percentage and there is no monthly charge.
 
 ```js
 // server (Node)
@@ -33,7 +33,7 @@ const invoice = await checkout.createInvoice({ amount: '1200', orderId }); // at
 <script>Yenrail.checkoutButton('#pay', { endpoint: '/pay', invoice: INVOICE_ID, wallet: WALLET_URL, onPaid })</script>  <!-- line 2 -->
 ```
 
-How the fee is taken without a second signature: with `splitter` set (a deployed `PaySplitter`, a contract with no owner that keeps nothing), the buyer's one signature goes to the splitter, which in the same transaction sends 1 JPYC to the fee recipient and the rest to the shop. The fee can never block a sale: if the token refuses the fee transfer, the shop receives the full amount. Without `splitter` the payment is the token's own transfer straight to the shop, and no fee is taken. A marketplace can set its own `fee` and `feeRecipient` instead. The project fee goes to the maintainer's address in `PROJECT_FEE` (`server/checkout.cjs`), on Polygon only; test chains take none.
+How the fee is taken without a second signature: with `splitter` set (a deployed `PaySplitter`, a contract with no owner that keeps nothing), the buyer's one signature goes to the splitter, which in the same transaction sends the fee (5 JPYC by default) to the fee recipient and the rest to the shop. The fee can never block a sale: if the token refuses the fee transfer, the shop receives the full amount. Without `splitter` the payment is the token's own transfer straight to the shop, and no fee is taken. A marketplace can set its own `fee` and `feeRecipient` instead. The project fee goes to the maintainer's address in `PROJECT_FEE` (`server/checkout.cjs`), on Polygon only; test chains take none.
 
 **Sign now, pay when the money arrives.** A buyer who has a wallet but no JPYC yet can still check out: they sign the payment, the server keeps the signature, and the payment runs by itself when the JPYC reaches their wallet (`reserve`, `settle`, `watch`; needs the gas wallet). They do not have to come back. The signature can only ever pay this shop this amount, it expires with the invoice, and the buyer can cancel it. Nobody advances money: until the tokens arrive the shop holds a promise, not a payment. `onPaid` fires when the money is in; `onReserved` fires at the signature, and handing goods over then is selling on credit, at the shop's own risk.
 
@@ -229,7 +229,7 @@ fs.writeFileSync('escrow.csv', Yenrail.toCsv(rows));
 
 - Fee-on-transfer and rebasing tokens are rejected. The escrow does not take native coins (ETH, POL); use the wrapped token. (The any-coin checkout does, through `CoinPay`.)
 - **The escrow does not judge what was delivered.** A seller who declares a delivery, redelivers after each rejection and waits is paid when the review period ends. The buyer's tools are the rejections, one dispute (14 more days) and an agreed split. Start with small amounts with someone you do not know.
-- The project's 1 JPYC is fixed in the contract for the escrow only. The shop checkout takes it by default and can be configured otherwise; a payment link's fee goes to the relay that sends it.
+- The project's 1 JPYC is fixed in the contract for the escrow only. The shop checkout takes 5 JPYC by default and can be configured otherwise; a payment link's fee goes to the relay that sends it.
 - EIP-3009 and permit signatures need an EOA. Smart-contract wallets pay through `openWithAllowance` after an on-chain `approve`.
 - No third-party arbitration. If the parties cannot agree on a split, the clock decides.
 - A payee frozen by the token issuer still receives nothing until unfrozen; the amount stays recorded for them in the contract.

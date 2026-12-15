@@ -101,7 +101,7 @@ function createSubscriptions(input) {
   if (o.payee != null ? !ethers.isAddress(o.payee) : !o.payeeKey) throw new SubscriptionError("bad_config", "payee must be an address (or give payeeKey)");
   if (!o.gasWallet) throw new SubscriptionError("bad_config", "gasWallet is needed: it sends the mandate and collects each period");
   if (!o.tokenName || !o.tokenVersion || o.decimals == null || o.chainId == null) throw new SubscriptionError("bad_config", "tokenName, tokenVersion, decimals and chainId are required");
-  // JPYC on Polygon: the project's 1 JPYC per period unless the shop sets a fee of its own (fee: "0" for none), as in the checkout
+  // JPYC on Polygon: the project's fee (PROJECT_FEE.amount) per period unless the shop sets a fee of its own (fee: "0" for none), as in the checkout
   if (o.fee === undefined && projectChain(o.chainId, o.token)) o = Object.assign({}, o, { fee: PROJECT_FEE.amount, feeRecipient: PROJECT_FEE.recipient });
   const feeRaw = ethers.parseUnits(String(o.fee || "0"), o.decimals);
   if (feeRaw > 0n && !ethers.isAddress(o.feeRecipient)) throw new SubscriptionError("bad_config", "a fee needs a feeRecipient address");

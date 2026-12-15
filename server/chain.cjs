@@ -4,7 +4,7 @@
 //   CHAIN_ID           137 (Polygon, the default) or 80002 (Amoy testnet)
 //   GAS_WALLET_KEY     the gas wallet's private key: pays gas, holds the chain's coin only (docs/KEY_LEAK.md)
 //   PAYEE_XPUB         the shop's xpub (scripts/receiving-key.cjs): an address per order. Or PAYEE: one fixed address
-//   FEE_RECIPIENT      where the 1 JPYC per payment goes (yours, or the operator's)
+//   FEE_RECIPIENT      where the fee per payment goes (5 JPYC on Polygon by default) (yours, or the operator's)
 //   SPLITTER, ESCROW, SUBSCRIPTIONS   the deployed contracts (only those your template uses)
 //   TOKEN, TOKEN_NAME, TOKEN_VERSION, DECIMALS   only for a token other than JPYC
 const { ethers } = require("ethers");

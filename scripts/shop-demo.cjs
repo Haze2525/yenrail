@@ -1,5 +1,5 @@
 // Local shop demo: a throwaway chain (Hardhat), a mock JPYC, and a small shop that takes payments with
-// server/checkout.cjs and Yenrail.checkoutButton: one signature, 1 JPYC per payment out of what the shop receives. No real funds, no testnet. Everything is gone when it stops.
+// server/checkout.cjs and Yenrail.checkoutButton: one signature, 5 JPYC per payment out of what the shop receives. No real funds, no testnet. Everything is gone when it stops.
 // A second server plays the passkey wallet's host (wallet/ + a public relay that takes 1 JPYC per payment for the gas).
 //   node scripts/shop-demo.cjs   →  shop      http://127.0.0.1:4174   (Japanese: ?lang=ja; a buyer who has no JPYC yet: ?empty=1)
 //                                   dashboard http://127.0.0.1:4174/pay/dashboard#key=…  (printed at start; the shop's sales, Stripe-style)
@@ -67,7 +67,7 @@ async function main() {
   const shop = accounts[1];
   const gasWallet = await provider.getSigner(5); // pays gas for buyers; never holds tokens
   const deployer = await provider.getSigner(9);
-  const project = accounts[2]; // stands in for the project's wallet: 1 JPYC per payment
+  const project = accounts[2]; // stands in for the project's wallet: 5 JPYC per payment
   const artifact = (name, dir) => JSON.parse(fs.readFileSync(path.join(ROOT, "artifacts", "contracts", dir, `${name}.sol`, `${name}.json`), "utf8"));
   const deploy = async (a) => {
     const c = await new ethers.ContractFactory(a.abi, a.bytecode, deployer).deploy();
