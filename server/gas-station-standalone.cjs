@@ -13,7 +13,7 @@
 const fs = require("node:fs");
 const http = require("node:http");
 const { ethers } = require("ethers");
-const { FailoverProvider } = require("./rpc.cjs");
+const { FailoverProvider, rpcUrlsFor } = require("./rpc.cjs");
 const Yenrail = require("../sdk/yenrail.js");
 const { createGasStation } = require("./gas-station.cjs");
 const { PROJECT_FEE } = require("./checkout.cjs");
@@ -28,7 +28,8 @@ async function createGasStationStandalone(env = process.env, opts = {}) {
   };
   let provider = opts.provider;
   if (!provider) {
-    const urls = need("RPC_URL").split(",").map((s) => s.trim()).filter(Boolean);
+    const urls = rpcUrlsFor(env.RPC_URL, chainId); // empty: the public nodes in server/rpc.cjs DEFAULT_RPC
+    if (!urls.length) need("RPC_URL");
     const one = (u) => new ethers.JsonRpcProvider(u, chainId, { staticNetwork: true, cacheTimeout: -1 });
     provider = urls.length > 1 ? new FailoverProvider(urls, chainId) : one(urls[0]); // server/rpc.cjs: a refused call goes to the next node
   }

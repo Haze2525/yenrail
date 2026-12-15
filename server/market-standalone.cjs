@@ -32,6 +32,7 @@ const path = require("node:path");
 const { ethers } = require("ethers");
 const { createMarketplace } = require("./marketplace.cjs");
 const { chainFromEnv, ChainConfigError } = require("./chain.cjs");
+const { FailoverProvider, eip1193Of } = require("./rpc.cjs");
 const { openStore, makeScreen } = require("./standalone.cjs");
 
 const secret = (env, name) => {
@@ -103,7 +104,9 @@ async function createMarketStandalone(env = process.env, opts = {}) {
 
   const market = createMarketplace({
     apiKey, escrow: chain.escrow, token: chain.token, tokenName: chain.tokenName, tokenVersion: chain.tokenVersion, decimals: chain.decimals, chainId: chain.chainId,
-    relayer: chain.gasWallet, rpcUrl: chain.rpcUrl, eip1193: opts.eip1193, store: store.kv, fee, feeRecipient: chain.feeRecipient, consent,
+    relayer: chain.gasWallet, rpcUrl: chain.rpcUrl, store:
+    // the SDK's reads (the watcher) go through the same nodes as the server's, moving on when one refuses
+    eip1193: opts.eip1193 || (chain.provider instanceof FailoverProvider ? eip1193Of(chain.provider) : undefined), store.kv, fee, feeRecipient: chain.feeRecipient, consent,
     eligible: eligibleFromEnv(env), sanctions: makeScreen(env), endpoints: webhook ? [{ url: webhook, secret: secret(env, "WEBHOOK_SECRET") }] : [],
     reserveDays: int(env, "RESERVE_DAYS", 3), walletChangeHours: int(env, "WALLET_CHANGE_HOURS", 72), limits,
     defaults: { deliverDays: int(env, "DELIVER_DAYS", 14), reviewDays: int(env, "REVIEW_DAYS", 7), revisionDays: int(env, "REVISION_DAYS", 7), rejects: int(env, "REJECTS", 2), offerDays: int(env, "OFFER_DAYS", 7) },

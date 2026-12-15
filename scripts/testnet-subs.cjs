@@ -21,7 +21,7 @@ const ENV = path.join(ROOT, ".env.testnet");
 const STATE = path.join(ROOT, "reports", "testnet-state.json");
 const JPYC = "0xE7C3D8C9a439feDe00D2600032D5dB0Be71C3c29";
 const PROXY = "0x4e59b44847b379578588920cA78FbF26c0B4956C"; // the deterministic deployment proxy
-const RPCS = (process.env.AMOY_RPC || "https://polygon-amoy-bor-rpc.publicnode.com,https://polygon-amoy.drpc.org,https://rpc-amoy.polygon.technology").split(",");
+const RPCS = (process.env.AMOY_RPC || "https://polygon-amoy.gateway.tenderly.co,https://polygon-amoy-bor-rpc.publicnode.com,https://polygon-amoy.drpc.org").split(",");
 const INTERVAL = 90;
 const yen = (n) => ethers.parseUnits(String(n), 18);
 const artifact = (name, dir = "") => JSON.parse(fs.readFileSync(path.join(ROOT, `artifacts/contracts/${dir}${name}.sol/${name}.json`), "utf8"));

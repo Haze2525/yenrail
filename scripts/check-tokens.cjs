@@ -12,7 +12,7 @@ const RPC = {
   137: ["https://polygon.drpc.org", "https://polygon-bor-rpc.publicnode.com"],
   8453: ["https://base.drpc.org", "https://base-rpc.publicnode.com"],
   42161: ["https://arbitrum.drpc.org", "https://arbitrum-one-rpc.publicnode.com"],
-  80002: ["https://rpc-amoy.polygon.technology", "https://polygon-amoy.drpc.org"],
+  80002: ["https://polygon-amoy.gateway.tenderly.co", "https://polygon-amoy-bor-rpc.publicnode.com", "https://polygon-amoy.drpc.org"],
 };
 const ABI = ["function decimals() view returns (uint8)", "function DOMAIN_SEPARATOR() view returns (bytes32)", "function name() view returns (string)", "function eip712Domain() view returns (bytes1,string,string,uint256,address,bytes32,uint256[])"];
 const RECEIVE = ethers.id("receiveWithAuthorization(address,address,uint256,uint256,uint256,bytes32,uint8,bytes32,bytes32)").slice(2, 10);

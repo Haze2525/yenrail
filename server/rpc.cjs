@@ -85,6 +85,27 @@ class FailoverProvider extends ethers.JsonRpcProvider {
   }
 }
 
+// Public nodes used when RPC_URL is left empty, the fullest first. Checked on 2026-12-15 (eth_getLogs over 100, 1,000
+// and 5,000 blocks, a state 50,000 blocks old, eth_call): tenderly and quiknode answered all of it on Polygon, tenderly
+// on Amoy; drpc reads logs over 100 blocks at most, publicnode refuses older state. Others tried that day were down or
+// refused (polygon-rpc.com 401, 1rpc, ankr, nodies, blastapi, omniatech, rpc-amoy.polygon.technology). A public node can
+// change its limits any day: a shop that takes real payments puts its own provider's URL first in RPC_URL.
+const DEFAULT_RPC = {
+  137: ["https://polygon.gateway.tenderly.co", "https://rpc-mainnet.matic.quiknode.pro", "https://polygon.drpc.org", "https://polygon-bor-rpc.publicnode.com"],
+  80002: ["https://polygon-amoy.gateway.tenderly.co", "https://polygon-amoy-bor-rpc.publicnode.com", "https://polygon-amoy.drpc.org"],
+};
+
+/** The node URLs in an RPC_URL value (commas between them), or, when it is empty, the public nodes for the chain. */
+function rpcUrlsFor(value, chainId) {
+  const list = String(value || "").split(",").map((s) => s.trim()).filter(Boolean);
+  return list.length ? list : (DEFAULT_RPC[Number(chainId)] || []).slice();
+}
+
+/** An EIP-1193 view of a provider ({ request }), for the SDK's reads: through a FailoverProvider they move between nodes too. */
+function eip1193Of(provider) {
+  return { request: ({ method, params }) => provider.send(method, params || []) };
+}
+
 /** One provider for one or several node URLs. */
 function providerFor(urls, chainId, opts) {
   const list = (Array.isArray(urls) ? urls : String(urls || "").split(",")).map((s) => s.trim()).filter(Boolean);
@@ -92,4 +113,4 @@ function providerFor(urls, chainId, opts) {
   return new FailoverProvider(list, chainId, opts);
 }
 
-module.exports = { FailoverProvider, providerFor, chainAnswer };
+module.exports = { FailoverProvider, providerFor, chainAnswer, DEFAULT_RPC, rpcUrlsFor, eip1193Of };

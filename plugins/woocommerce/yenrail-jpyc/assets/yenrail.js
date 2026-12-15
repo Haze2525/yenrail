@@ -926,8 +926,38 @@
         return out;
       });
     }
+    // Free public nodes refuse a log range over a limit (100 blocks on some, 2026-12): the whole range is asked first, and
+    // after a refusal it is read in pieces that halve until the node answers. The size that worked is kept for next time.
+    let logChunk = 0; // 0: the whole range has not been refused yet
     async function getLogs(range, topics) {
-      return readProvider().request({ method: 'eth_getLogs', params: [{ address: contract, fromBlock: hexN((range && range.fromBlock) || cfg.fromBlock || 0), toBlock: hexN((range && range.toBlock) || 'latest'), topics }] });
+      const p = readProvider();
+      const one = (a, b) => p.request({ method: 'eth_getLogs', params: [{ address: contract, fromBlock: hexN(a), toBlock: hexN(b), topics }] });
+      const num = (v) => (typeof v === 'string' && /^0x/i.test(v) ? Number(BigInt(v)) : Number(v));
+      const from = num((range && range.fromBlock) || cfg.fromBlock || 0);
+      const toIn = (range && range.toBlock) || 'latest';
+      if (!logChunk) {
+        try {
+          return await one(from, toIn);
+        } catch (e) {
+          logChunk = Math.max(1, Number(cfg.logChunk) || 5000);
+        }
+      }
+      const to = toIn === 'latest' ? Number(BigInt(await p.request({ method: 'eth_blockNumber', params: [] }))) : num(toIn);
+      const out = [];
+      for (let a = from; a <= to; ) {
+        const b = Math.min(to, a + logChunk - 1);
+        let got;
+        try {
+          got = await one(a, b);
+        } catch (e) {
+          if (logChunk === 1) throw e;
+          logChunk = Math.max(1, Math.floor(logChunk / 2));
+          continue;
+        }
+        out.push(...got);
+        a = b + 1;
+      }
+      return out;
     }
 
     /** The contract's events, oldest first (poll this from a server). An event is identified by txHash + logIndex. */

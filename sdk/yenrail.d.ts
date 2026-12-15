@@ -48,6 +48,8 @@ export interface YenrailConfig extends TokenConfig {
   relayFrom?: Address;
   /** First block to scan for events (the contract's deployment block). */
   fromBlock?: number;
+  /** Blocks per log query once a node refuses the whole range (default 5000, halved until the node answers). */
+  logChunk?: number;
   pollMs?: number;
   timeoutMs?: number;
   /** How long a relayed action signature stays valid, in seconds. Default 3600. */

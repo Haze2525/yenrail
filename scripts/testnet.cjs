@@ -17,7 +17,7 @@ const ENV = path.join(ROOT, ".env.testnet");
 const STATE = path.join(ROOT, "reports", "testnet-state.json");
 const JPYC = "0xE7C3D8C9a439feDe00D2600032D5dB0Be71C3c29";
 const CHAIN = 80002;
-const RPCS = (process.env.AMOY_RPC || "https://polygon-amoy.drpc.org,https://rpc-amoy.polygon.technology,https://polygon-amoy-bor-rpc.publicnode.com").split(",");
+const RPCS = (process.env.AMOY_RPC || "https://polygon-amoy.gateway.tenderly.co,https://polygon-amoy-bor-rpc.publicnode.com,https://polygon-amoy.drpc.org").split(",");
 const yen = (n) => ethers.parseUnits(String(n), 18);
 // DEAL_AMOUNT sets the size of each deal (default 1000), for a payer that holds less. The fee is 5% of it
 const AMOUNT = Number(process.env.DEAL_AMOUNT || 1000);

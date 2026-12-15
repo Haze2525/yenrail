@@ -120,7 +120,7 @@ http.createServer(async (req, res) => {
 
   const env = [
     "# Copy to .env and fill in. Never commit .env (docs/KEY_LEAK.md says what each key can do if it leaks).",
-    "RPC_URL=https://",
+    "RPC_URL=                  # empty: public nodes (server/rpc.cjs DEFAULT_RPC); for real payments your provider's URL first",
     "CHAIN_ID=80002            # 80002 Amoy testnet first; 137 Polygon for real",
     ...(t.chainOpts ? [] : [
       "GAS_WALLET_KEY=           # a fresh wallet that pays gas; keep only a little POL in it",

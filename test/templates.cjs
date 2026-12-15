@@ -113,7 +113,16 @@ describe("templates", () => {
     const bad = (over, msg) => expect(() => chainFromEnv(Object.assign({}, base, over), { provider: ethers.provider })).to.throw(msg);
     bad({ GAS_WALLET_KEY: PHRASE }, /recovery phrase/);
     bad({ PAYEE_XPUB: ethers.HDNodeWallet.createRandom().extendedKey }, /xpub/);
-    bad({ RPC_URL: "" }, /RPC_URL/);
+    bad({ RPC_URL: "" }, /RPC_URL/); // a provider given: no public nodes are added behind it
+    // RPC_URL empty without a provider: the public nodes for Polygon and Amoy, in order; any other chain needs RPC_URL
+    const { DEFAULT_RPC } = require("../server/rpc.cjs");
+    for (const id of [137, 80002]) {
+      const d = chainFromEnv(Object.assign({}, base, { RPC_URL: "", CHAIN_ID: String(id) }));
+      expect(d.rpcUrl).to.equal(DEFAULT_RPC[id][0]);
+      expect(d.provider.urls).to.deep.equal(DEFAULT_RPC[id]);
+      d.provider.destroy();
+    }
+    expect(() => chainFromEnv(Object.assign({}, base, { RPC_URL: "", CHAIN_ID: "1" }))).to.throw(/RPC_URL/);
     bad({ FEE_RECIPIENT: "nope" }, /FEE_RECIPIENT/);
     bad({ PAYEE_XPUB: "", PAYEE: "" }, /PAYEE/);
     // escrow: the buyer's wallet opens the deal and the seller signs with their own, so neither is needed there

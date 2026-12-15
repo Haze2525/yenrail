@@ -243,6 +243,38 @@ describe("SDK (yenrail.js)", () => {
     expect(r).to.include({ ok: false, diff: "1" });
   });
 
+  it("a node that reads logs over 100 blocks at most: events and reconcile read the range in pieces and miss nothing", async () => {
+    const fromBlock = await ethers.provider.getBlockNumber(); // read from here: the deals below, 300 blocks apart
+    const a = await pay({ orderId: "a" });
+    await network.provider.send("hardhat_mine", ["0x12c"]); // 300 empty blocks between the deals
+    await pay({ orderId: "b", amount: "3000", fee: "150" });
+    await asPayer.release(a.dealId);
+    let asked = 0;
+    let refused = 0;
+    const limited = {
+      request: async (args) => {
+        if (args.method === "eth_getLogs") {
+          asked++;
+          const q = args.params[0];
+          const to = q.toBlock === "latest" ? Number(await network.provider.send("eth_blockNumber", [])) : Number(q.toBlock);
+          if (to - Number(q.fromBlock) + 1 > 100) {
+            refused++;
+            throw Object.assign(new Error("ranges over 100 blocks are not supported on freetier"), { code: 35 });
+          }
+        }
+        return network.provider.request(args);
+      },
+    };
+    const all = await sdk(null, { fromBlock }).events();
+    expect(all.length).to.be.greaterThan(4);
+    const limitedReader = sdk(null, { provider: limited, logChunk: 1000, fromBlock });
+    expect((await limitedReader.events()).map((e) => e.txHash + e.logIndex)).to.deep.equal(all.map((e) => e.txHash + e.logIndex));
+    expect(refused).to.be.greaterThan(0);
+    const before = asked;
+    expect(await limitedReader.reconcile()).to.deep.equal(await sdk(null, { fromBlock }).reconcile());
+    expect(asked - before, "the piece size that worked is kept: no whole-range try again").to.be.lessThan(10);
+  });
+
   it("journal: every movement of money as one row, deferred payouts marked unsettled, and the rows add up to the contract balance", async () => {
     const a = await pay({ orderId: "a" });
     const b = await pay({ orderId: "b", amount: "3000", fee: "150" });

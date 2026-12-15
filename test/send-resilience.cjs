@@ -146,6 +146,22 @@ describe("FailoverProvider: a node's refusal goes to the next node, the chain's 
     expect(await make([c, d]).send("eth_getLogs", [{}])).to.deep.equal([]);
   });
 
+  it("as the SDK's EIP-1193 provider (the marketplace's reads): a refusal moves on, and a revert keeps its data", async () => {
+    const { eip1193Of } = require("../server/rpc.cjs");
+    const c = node((p) => error(p, 35, "ranges over 100 blocks are not supported on free plan"));
+    const d = node((p) => result(p, [{ blockNumber: "0x1" }]));
+    expect(await eip1193Of(make([c, d])).request({ method: "eth_getLogs", params: [{}] })).to.deep.equal([{ blockNumber: "0x1" }]);
+    const reverting = node((p) => [{ id: p.id, error: { code: 3, message: "execution reverted", data: "0x1f2a2005" } }]);
+    let err = null;
+    try {
+      await eip1193Of(make([reverting, node((p) => result(p, "0x"))])).request({ method: "eth_call", params: [{}, "latest"] });
+    } catch (e) {
+      err = e;
+    }
+    const find = (o, depth = 0) => !!o && depth < 6 && (o === "0x1f2a2005" || (typeof o === "object" && ["data", "error", "cause", "info", "originalError"].some((k) => find(o[k], depth + 1))));
+    expect(find(err), "the SDK finds the revert data where it looks (sdk revertData)").to.equal(true);
+  });
+
   it("a revert is the chain's answer: the second node is not asked", async () => {
     const a = node((p) => error(p, 3, "execution reverted: FiatToken: transfer amount exceeds balance"));
     const b = node((p) => result(p, "0x"));

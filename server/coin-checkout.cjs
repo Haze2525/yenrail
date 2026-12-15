@@ -371,6 +371,7 @@ function createCoinCheckout(o) {
   // ───────── Finding payments the buyer did not report (the page was closed) ─────────
   const STATE = "ccw_state";
   let scanning = null;
+  let logChunk = Math.max(1, Math.floor(o.logChunk || 2000));
   /** One look at the chain: Paid events for the open invoices since the last look. */
   function tick() {
     if (scanning) return scanning;
@@ -383,16 +384,23 @@ function createCoinCheckout(o) {
       const byRef = new Map(open.map((inv) => [ethers.id(inv.id), inv]));
       const addresses = [o.coinPay, o.splitter].filter(Boolean);
       const refs = [...byRef.keys()];
-      for (; from <= latest && refs.length; from += 2000) {
-        const to = Math.min(latest, from + 1999);
-        for (let i = 0; i < refs.length; i += 200) {
-          const logs = await provider.getLogs({ address: addresses, fromBlock: from, toBlock: to, topics: [paidTopic, refs.slice(i, i + 200)] });
-          for (const l of logs) {
-            const inv = byRef.get(l.topics[1]);
-            if (!inv || inv.status === "paid") continue;
-            await settleLogs(inv, [l], l.transactionHash, (await provider.getBlock(l.blockNumber)).timestamp).catch(() => {});
-          }
+      while (from <= latest && refs.length) {
+        const to = Math.min(latest, from + logChunk - 1);
+        const logs = [];
+        try {
+          for (let i = 0; i < refs.length; i += 200) logs.push(...(await provider.getLogs({ address: addresses, fromBlock: from, toBlock: to, topics: [paidTopic, refs.slice(i, i + 200)] })));
+        } catch (e) {
+          if (logChunk === 1) throw e;
+          logChunk = Math.max(1, Math.floor(logChunk / 2)); // the node limits the range (100 blocks on some public nodes)
+          continue;
         }
+        for (const l of logs) {
+          const inv = byRef.get(l.topics[1]);
+          if (!inv || inv.status === "paid") continue;
+          await settleLogs(inv, [l], l.transactionHash, (await provider.getBlock(l.blockNumber)).timestamp).catch(() => {});
+        }
+        from = to + 1;
+        await store.set(STATE, { id: STATE, block: to }); // what was read stays read if a later piece fails
       }
       if (latest >= 0) await store.set(STATE, { id: STATE, block: latest });
     })()

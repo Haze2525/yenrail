@@ -32,7 +32,7 @@ const SPLITTER = "0xe49916034ffe87Ad2F38CC651538297A2b91ED78"; // PaySplitter on
 const EXPLORER = "https://amoy.polygonscan.com/";
 const PORT = Number(process.env.PORT || 8790);
 const HOST = process.env.HOST || "127.0.0.1";
-const RPCS = (process.env.AMOY_RPC || "https://polygon-amoy-bor-rpc.publicnode.com,https://polygon-amoy.drpc.org,https://rpc-amoy.polygon.technology").split(",");
+const RPCS = (process.env.AMOY_RPC || "https://polygon-amoy.gateway.tenderly.co,https://polygon-amoy-bor-rpc.publicnode.com,https://polygon-amoy.drpc.org").split(",");
 const TRUST_PROXY = Number(process.env.TRUST_PROXY || 0);
 const PER_HOUR = Number(process.env.DEMO_PER_HOUR || 12);
 const MINIMAL = process.env.DEMO_MINIMAL === "1";

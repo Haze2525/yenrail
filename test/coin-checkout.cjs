@@ -250,6 +250,30 @@ describe("Coin checkout: priced in yen, paid in any coin", () => {
     expect((await checkout.payments()).filter((p) => p.status === "paid")).to.have.length(1);
   });
 
+  it("a node that reads logs over 100 blocks at most: the look at the chain reads in pieces and still finds the payment", async () => {
+    let refused = 0;
+    const limited = Object.create(ethers.provider, {
+      getLogs: {
+        value: async (f) => {
+          if (Number(f.toBlock) - Number(f.fromBlock) + 1 > 100) {
+            refused++;
+            throw new Error("ranges over 100 blocks are not supported on freetier");
+          }
+          return ethers.provider.getLogs(f);
+        },
+      },
+    });
+    const checkout = make({ provider: limited });
+    const inv = await checkout.createInvoice({ amount: "1200" });
+    await ethers.provider.send("hardhat_mine", ["0x12c"]); // 300 blocks before the payment
+    const w = option(await checkout.quote(inv.id), "WBTC");
+    await buyer.sendTransaction(w.approve);
+    await buyer.sendTransaction(w.tx);
+    await checkout.tick();
+    expect(refused).to.be.greaterThan(0);
+    expect((await checkout.get(inv.id)).status).to.equal("paid");
+  });
+
   it("paid in JPYC with one signature and no gas, through the same invoice", async () => {
     const checkout = make();
     const inv = await checkout.createInvoice({ amount: "1200" });

@@ -1,5 +1,6 @@
 // The `chain` object the templates take, built from environment variables, for a real network.
-//   RPC_URL            your node (an RPC provider's URL). Several, separated by commas: the next is used when one fails
+//   RPC_URL            your node (an RPC provider's URL). Several, separated by commas: the next is used when one fails.
+//                      Empty on Polygon (137) or Amoy (80002): public nodes checked to work (server/rpc.cjs DEFAULT_RPC)
 //   CHAIN_ID           137 (Polygon, the default) or 80002 (Amoy testnet)
 //   GAS_WALLET_KEY     the gas wallet's private key: pays gas, holds the chain's coin only (docs/KEY_LEAK.md)
 //   PAYEE_XPUB         the shop's xpub (scripts/receiving-key.cjs): an address per order. Or PAYEE: one fixed address
@@ -8,7 +9,7 @@
 //   TOKEN, TOKEN_NAME, TOKEN_VERSION, DECIMALS   only for a token other than JPYC
 const { ethers } = require("ethers");
 const Yenrail = require("../sdk/yenrail.js");
-const { FailoverProvider } = require("./rpc.cjs");
+const { FailoverProvider, rpcUrlsFor } = require("./rpc.cjs");
 
 class ChainConfigError extends Error {}
 
@@ -28,7 +29,9 @@ function chainFromEnv(env = process.env, opts = {}) {
     return ethers.getAddress(v);
   };
   const chainId = Number(env.CHAIN_ID || 137);
-  const rpcUrls = (opts.rpcOptional ? String(env.RPC_URL || "") : need("RPC_URL")).split(",").map((s) => s.trim()).filter(Boolean);
+  // RPC_URL empty: the public nodes checked for this chain (server/rpc.cjs DEFAULT_RPC); none when a provider is given
+  const rpcUrls = opts.provider ? rpcUrlsFor(env.RPC_URL, -1) : rpcUrlsFor(env.RPC_URL, chainId);
+  if (!rpcUrls.length && !opts.rpcOptional) need("RPC_URL");
   for (const u of rpcUrls) if (!/^https?:\/\//.test(u)) throw new ChainConfigError("RPC_URL must start with https://");
   const rpcUrl = rpcUrls[0];
   // no result cache: the gas wallet's next transaction must read a fresh count, also right after its last one
